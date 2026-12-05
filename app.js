@@ -1,67 +1,46 @@
-const STORAGE_WATCHLIST = 'bw_val_watchlist_v3';
-const STORAGE_ACTIVE = 'bw_val_active_v3';
-const STORAGE_FMP_KEY = 'bw_val_fmp_key_v3';
+const STORAGE_WATCHLIST = 'bw_val_watchlist_v4';
+const STORAGE_ACTIVE = 'bw_val_active_v4';
+const STORAGE_API_KEY = 'bw_val_fmp_key_v4';
 
 const DEFAULT_AQN = {
   symbol: 'TSE:AQN',
   currency: 'CAD',
   price: 8.19,
-  usdCad: 1.42405,
-  currentEps: 0.52,
-  currentRevPerShare: 3.62,
+  fxRate: 1.42405,
+  eps: 0.52,
+  revenuePerShare: 3.62,
   ebitda: 1260000000,
   netDebt: 9340000000,
   shares: 769990872,
   fcfPerShare: 0.35,
-  cfPerShare: 1.12,
-  divPerShare: 0.364,
-  buyDiscountPct: 15,
-  epsForecast: [
-    { year: 2026, val: 0.52 },
-    { year: 2027, val: 0.58 },
-    { year: 2028, val: 0.64 },
-    { year: 2029, val: 0.65 }
-  ],
-  revForecast: [
-    { year: 2026, val: 3.62 },
-    { year: 2027, val: 3.77 },
-    { year: 2028, val: 3.94 },
-    { year: 2029, val: 4.00 }
-  ],
-  peScenarios: {
-    conservative: 12.96,
-    moderate: 16.12,
-    bullish: 23.61
+  cashFlowPerShare: 1.12,
+  dividendPerShare: 0.364,
+  bookPerShare: 7.94,
+  alphaspreadDcf: 7.79,
+  wallStTarget: 9.62,
+  multiplesTarget: 9.62,
+  forecasts: {
+    years: [2026, 2027, 2028, 2029],
+    eps: [0.52, 0.58, 0.64, 0.65],
+    rev: [3.62, 3.77, 3.94, 4.00],
+    forwardPeBase: 14.79
   },
-  benchmarks: {
-    dcf5yr: 7.79,
-    wallSt12m: 9.62,
-    multiples12m: 9.62
-  },
-  history: {
-    years: [2019, 2020, 2021, 2022, 2023, 2024, 2025],
-    evEbitda: [null, null, 23.61, 16.12, 16.95, 14.90, 12.96],
-    pe: [null, null, 21.50, null, 17.21, null, 17.24],
-    ps: [null, null, 4.13, 1.70, 1.80, 1.49, 1.94],
-    pcf: [null, null, 58.21, 7.42, 6.81, 7.07, 7.86],
-    evSales: [null, null, 7.83, 5.39, 5.75, 5.30, 4.84],
-    bookShare: [null, null, 10.31, 9.66, 8.99, 8.23, 7.72]
-  },
-  currentMultiples: {
-    evEbitda: 12.79,
-    pe: 15.75,
-    ps: 1.71,
-    pcf: 7.32,
-    evSales: 4.46,
-    bookShare: 7.94
+  multiples: {
+    years: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026],
+    evEbitda: [null, null, 23.61, 16.12, 16.95, 14.90, 12.96, 12.79],
+    pe:       [null, null, 21.50, null,  17.21, null,  17.24, 15.75],
+    ps:       [null, null, 4.13,  1.70,  1.80,  1.49,  1.94,  1.71],
+    pcf:      [null, null, 58.21, 7.42,  6.81,  7.07,  7.86,  7.32],
+    evSales:  [null, null, 7.83,  5.39,  5.75,  5.30,  4.84,  4.46],
+    bookSh:   [null, null, 10.31, 9.66,  8.99,  8.23,  7.72,  7.94]
   },
   floorMultiples: {
-    evEbitda: 11.20,
-    pe: 13.50,
-    ps: 1.50,
+    evEbitda: 11.2,
+    pe: 13.5,
+    ps: 1.5,
     pcf: 6.20,
-    evSales: 3.80,
-    bookShare: 1.00
+    evSales: 3.8,
+    bookSh: 1.00
   },
   weights: {
     evEbitda: 40,
@@ -69,22 +48,21 @@ const DEFAULT_AQN = {
     pcf: 30,
     evSales: 5,
     ps: 5,
-    bookShare: 0
+    bookSh: 0
   }
 };
 
 const METRIC_META = [
-  { key: 'evEbitda', label: 'EV/EBITDA', featured: true },
-  { key: 'pe', label: 'P/E', featured: true },
-  { key: 'pcf', label: 'P/CashFlow', featured: true },
-  { key: 'evSales', label: 'EV/Sales', featured: true },
-  { key: 'ps', label: 'P/S', featured: false },
-  { key: 'bookShare', label: 'Book/Share', featured: false }
+  { key: 'evEbitda', label: 'EV/EBITDA', short: 'EV/EBITDA' },
+  { key: 'pe',       label: 'P/E',       short: 'P/E' },
+  { key: 'pcf',      label: 'P/CashFlow',short: 'P/CF' },
+  { key: 'evSales',  label: 'EV/Sales',  short: 'EV/Sales' },
+  { key: 'ps',       label: 'P/S',       short: 'P/S' },
+  { key: 'bookSh',   label: 'Book/Share',short: 'Book/Sh' }
 ];
 
+let state = JSON.parse(JSON.stringify(DEFAULT_AQN));
 let watchlist = [];
-let stock = JSON.parse(JSON.stringify(DEFAULT_AQN));
-let activeTab = 'multiples';
 let toastTimer = null;
 
 function clone(obj) {
@@ -100,781 +78,905 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
 }
 
-function calcMedian(arr) {
-  const valid = arr.filter((v) => typeof v === 'number' && !isNaN(v) && v > 0).sort((a, b) => a - b);
-  if (valid.length === 0) return 0;
-  const mid = Math.floor(valid.length / 2);
-  return valid.length % 2 !== 0 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2;
-}
-
-function fmtPrice(v) {
+function fmtMoney(v) {
   if (v === null || v === undefined || isNaN(v) || !isFinite(v)) return '$0.00';
   return '$' + Number(v).toFixed(2);
 }
 
-function fmtPct(v) {
+function fmtPct(v, showPlus = true) {
   if (v === null || v === undefined || isNaN(v) || !isFinite(v)) return '0.00%';
-  const sign = v > 0 ? '+' : '';
-  return sign + Number(v).toFixed(2) + '%';
+  const sign = v > 0 && showPlus ? '+' : '';
+  return `${sign}${Number(v).toFixed(2)}%`;
 }
 
-function computeModel() {
-  const price = Number(stock.price) || 0;
-  const eps26 = Number(stock.epsForecast?.[0]?.val) || Number(stock.currentEps) || 0;
-  const eps27 = Number(stock.epsForecast?.[1]?.val) || 0;
-
-  const pe = eps26 > 0 ? price / eps26 : stock.currentMultiples.pe;
-  const fwdPe = eps27 > 0 ? price / eps27 : 0;
-  const epsGrowth27 = eps26 > 0 && eps27 > 0 ? ((eps27 - eps26) / eps26) * 100 : 0;
-  const peg = epsGrowth27 > 0 ? pe / epsGrowth27 : 0;
-
-  const marketCap = price * (Number(stock.shares) || 0);
-  const impliedEv = marketCap + (Number(stock.netDebt) || 0);
-  const fcfYield = price > 0 ? ((Number(stock.fcfPerShare) || 0) / price) * 100 : 0;
-  const divYield = price > 0 ? ((Number(stock.divPerShare) || 0) / price) * 100 : 0;
-
-  const metricResults = {};
-  let weightedIntrinsic = 0;
-  let weightedFloor = 0;
-  let totalWeight = 0;
-
-  METRIC_META.forEach(({ key }) => {
-    const med = calcMedian(stock.history[key] || []);
-    const cur = Number(stock.currentMultiples[key]) || 0;
-    const flrMult = Number(stock.floorMultiples[key]) || 0;
-    const w = Number(stock.weights[key]) || 0;
-
-    let upsidePct = 0;
-    let priceTarget = price;
-    let floorTarget = price;
-
-    if (key === 'bookShare') {
-      upsidePct = cur > 0 ? ((med - cur) / cur) * 100 : 0;
-      priceTarget = price * (1 + upsidePct / 100);
-      floorTarget = cur * flrMult;
-    } else {
-      upsidePct = cur > 0 ? ((med - cur) / cur) * 100 : 0;
-      priceTarget = price * (1 + upsidePct / 100);
-      floorTarget = cur > 0 ? price * (flrMult / cur) : price;
-    }
-
-    metricResults[key] = {
-      median: med,
-      current: cur,
-      upsidePct,
-      priceTarget,
-      floorTarget,
-      floorMult: flrMult,
-      weight: w
-    };
-
-    weightedIntrinsic += priceTarget * (w / 100);
-    weightedFloor += floorTarget * (w / 100);
-    totalWeight += w;
-  });
-
-  const discount = (Number(stock.buyDiscountPct) || 15) / 100;
-  const buyLimit = weightedIntrinsic * (1 - discount);
-  const upsidePct = price > 0 ? ((weightedIntrinsic - price) / price) * 100 : 0;
-  const downsidePct = price > 0 ? ((weightedFloor - price) / price) * 100 : 0;
-
-  const impliedFwdPe26 = eps26 > 0 ? (stock.benchmarks?.dcf5yr || 7.69) / eps26 : 14.79;
-  const fwdGuidanceTarget = eps26 * impliedFwdPe26;
-  const fwdGuidancePct = price > 0 ? ((fwdGuidanceTarget - price) / price) * 100 : 0;
-
-  return {
-    price,
-    pe,
-    fwdPe,
-    peg,
-    marketCap,
-    impliedEv,
-    fcfYield,
-    divYield,
-    metricResults,
-    weightedIntrinsic,
-    weightedFloor,
-    totalWeight,
-    buyLimit,
-    upsidePct,
-    downsidePct,
-    fwdGuidanceTarget,
-    fwdGuidancePct
-  };
+function fmtCompact(v) {
+  if (!v || isNaN(v)) return '$0';
+  const abs = Math.abs(v);
+  if (abs >= 1e9) return '$' + (v / 1e9).toFixed(2) + 'B';
+  if (abs >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+  return '$' + Number(v).toLocaleString(undefined, { maximumFractionDigits: 0 });
 }
 
-function buildTicks() {
-  const container = document.getElementById('gauge-ticks');
-  if (!container || container.children.length > 0) return;
-  for (let i = 0; i <= 28; i++) {
-    const tick = document.createElement('span');
-    if (i % 7 === 0) tick.className = 'major';
-    container.appendChild(tick);
-  }
+function calcMedian(arr) {
+  const valid = arr.filter((x) => x !== null && x !== undefined && !isNaN(x) && Number(x) > 0).map(Number);
+  if (valid.length === 0) return 0;
+  valid.sort((a, b) => a - b);
+  const mid = Math.floor(valid.length / 2);
+  return valid.length % 2 !== 0 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2;
 }
 
-function renderAll() {
-  buildTicks();
-  const res = computeModel();
-
-  const symDisplay = document.getElementById('symbol-display');
-  if (symDisplay) symDisplay.textContent = stock.symbol.replace(':', ': ');
-
-  const currDisplay = document.getElementById('currency-display');
-  if (currDisplay) currDisplay.textContent = stock.currency || 'USD';
-
-  const priceInput = document.getElementById('price-input');
-  if (priceInput && document.activeElement !== priceInput) {
-    priceInput.value = res.price.toFixed(2);
-  }
-
-  const ratiosLine = document.getElementById('ratios-line');
-  if (ratiosLine) {
-    ratiosLine.textContent = `P/E ${res.pe.toFixed(2)} • Fwd P/E ${res.fwdPe.toFixed(2)} • PEG ${res.peg.toFixed(2)}`;
-  }
-
-  const badge = document.getElementById('upside-badge');
-  if (badge) {
-    badge.textContent = `${fmtPct(res.upsidePct)} Upside`;
-    badge.classList.toggle('negative', res.upsidePct < 0);
-  }
-
-  const gCur = document.getElementById('gauge-current-val');
-  const gInt = document.getElementById('gauge-intrinsic-val');
-  const gFlr = document.getElementById('gauge-floor-val');
-  const gBuy = document.getElementById('gauge-buy-val');
-  const gDown = document.getElementById('gauge-downside-text');
-
-  if (gCur) gCur.textContent = fmtPrice(res.price);
-  if (gInt) gInt.textContent = fmtPrice(res.weightedIntrinsic);
-  if (gFlr) gFlr.textContent = fmtPrice(res.weightedFloor);
-  if (gBuy) gBuy.textContent = fmtPrice(res.buyLimit);
-  if (gDown) gDown.textContent = `${fmtPct(res.downsidePct)} Downside`;
-
-  const values = [res.weightedFloor, res.buyLimit, res.price, res.weightedIntrinsic].filter((v) => v > 0);
-  const rawMin = Math.min(...values);
-  const rawMax = Math.max(...values);
-  const span = Math.max(rawMax - rawMin, 0.5);
-  const minAxis = rawMin - span * 0.14;
-  const maxAxis = rawMax + span * 0.14;
-
-  function toPct(val) {
-    const pct = ((val - minAxis) / (maxAxis - minAxis)) * 100;
-    return Math.max(6, Math.min(94, pct));
-  }
-
-  const flrPct = toPct(res.weightedFloor);
-  const buyPct = toPct(res.buyLimit);
-  const curPct = toPct(res.price);
-  const intPct = toPct(res.weightedIntrinsic);
-
-  const markerFlr = document.getElementById('marker-floor');
-  const markerBuy = document.getElementById('marker-buy');
-  const markerCur = document.getElementById('marker-current');
-  const markerInt = document.getElementById('marker-intrinsic');
-
-  if (markerFlr) markerFlr.style.left = `${flrPct}%`;
-  if (markerBuy) markerBuy.style.left = `${buyPct}%`;
-  if (markerCur) markerCur.style.left = `${curPct}%`;
-  if (markerInt) markerInt.style.left = `${intPct}%`;
-
-  const topCur = document.getElementById('top-label-current');
-  const topInt = document.getElementById('top-label-intrinsic');
-  const botFlr = document.getElementById('bot-label-floor');
-  const botBuy = document.getElementById('bot-label-buy');
-
-  if (topCur) topCur.style.left = `${Math.min(curPct, intPct - 18)}%`;
-  if (topInt) topInt.style.left = `${Math.max(intPct, curPct + 18)}%`;
-  if (botFlr) botFlr.style.left = `${Math.min(flrPct, buyPct - 18)}%`;
-  if (botBuy) botBuy.style.left = `${Math.max(buyPct, flrPct + 18)}%`;
-
-  renderWeightCards(res);
-  renderMatrixTable(res);
-  renderSummaryTab(res);
-  renderForecastsTab(res);
-  renderFundamentalsTab(res);
-}
-
-function renderWeightCards(res) {
-  const grid = document.getElementById('weight-cards-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-
-  METRIC_META.forEach(({ key, label }) => {
-    const info = res.metricResults[key];
-    const card = document.createElement('div');
-    card.className = 'weight-card';
-    card.innerHTML = `
-      <div class="weight-card-title">${label}</div>
-      <div class="weight-card-sub">
-        <span>(${info.weight}%)</span>
-        <span>Target ${fmtPrice(info.priceTarget)}</span>
-      </div>
-      <input type="range" class="weight-slider" min="0" max="100" step="5" value="${info.weight}" data-key="${key}" aria-label="${label} weight" />
-    `;
-
-    const slider = card.querySelector('.weight-slider');
-    slider.addEventListener('input', (e) => {
-      stock.weights[key] = Number(e.target.value);
-      renderAll();
-    });
-
-    grid.appendChild(card);
-  });
-
-  const totalLabel = document.getElementById('total-weight-label');
-  const totalCard = document.getElementById('total-weight-card');
-  if (totalLabel) totalLabel.textContent = `Total Weight: ${res.totalWeight}%`;
-  if (totalCard) {
-    totalCard.classList.toggle('warn', res.totalWeight !== 100);
-  }
-}
-
-function renderMatrixTable(res) {
-  const head = document.getElementById('matrix-head');
-  const body = document.getElementById('matrix-body');
-  if (!head || !body) return;
-
-  head.innerHTML = `
-    <tr>
-      <th>Year / Stat</th>
-      ${METRIC_META.map((m) => `<th>${m.label}</th>`).join('')}
-    </tr>
-  `;
-
-  body.innerHTML = '';
-
-  stock.history.years.forEach((yr, idx) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${yr}</td>`;
-    METRIC_META.forEach(({ key }) => {
-      const val = stock.history[key][idx];
-      const td = document.createElement('td');
-      td.innerHTML = `<input type="number" step="0.01" class="cell-input" value="${val !== null && val !== undefined ? val : ''}" placeholder="-" />`;
-      td.querySelector('input').addEventListener('change', (e) => {
-        const num = parseFloat(e.target.value);
-        stock.history[key][idx] = isNaN(num) ? null : num;
-        renderAll();
-      });
-      tr.appendChild(td);
-    });
-    body.appendChild(tr);
-  });
-
-  const medTr = document.createElement('tr');
-  medTr.className = 'stat-row';
-  medTr.innerHTML = `<td>Median</td>` + METRIC_META.map(({ key }) => `<td>${res.metricResults[key].median.toFixed(2)}</td>`).join('');
-  body.appendChild(medTr);
-
-  const curTr = document.createElement('tr');
-  curTr.innerHTML = `<td>Current 2026</td>`;
-  METRIC_META.forEach(({ key }) => {
-    const td = document.createElement('td');
-    td.innerHTML = `<input type="number" step="0.01" class="cell-input" value="${stock.currentMultiples[key]}" />`;
-    td.querySelector('input').addEventListener('change', (e) => {
-      stock.currentMultiples[key] = parseFloat(e.target.value) || 0;
-      renderAll();
-    });
-    curTr.appendChild(td);
-  });
-  body.appendChild(curTr);
-
-  const upTr = document.createElement('tr');
-  upTr.className = 'stat-row';
-  upTr.innerHTML = `<td>Upside %</td>` + METRIC_META.map(({ key }) => `<td>${fmtPct(res.metricResults[key].upsidePct)}</td>`).join('');
-  body.appendChild(upTr);
-
-  const ptTr = document.createElement('tr');
-  ptTr.className = 'stat-row';
-  ptTr.innerHTML = `<td>Price Target</td>` + METRIC_META.map(({ key }) => `<td>${fmtPrice(res.metricResults[key].priceTarget)}</td>`).join('');
-  body.appendChild(ptTr);
-
-  const flrMultTr = document.createElement('tr');
-  flrMultTr.innerHTML = `<td>Floor Mult</td>`;
-  METRIC_META.forEach(({ key }) => {
-    const td = document.createElement('td');
-    td.innerHTML = `<input type="number" step="0.01" class="cell-input" value="${stock.floorMultiples[key]}" />`;
-    td.querySelector('input').addEventListener('change', (e) => {
-      stock.floorMultiples[key] = parseFloat(e.target.value) || 0;
-      renderAll();
-    });
-    flrMultTr.appendChild(td);
-  });
-  body.appendChild(flrMultTr);
-
-  const ftTr = document.createElement('tr');
-  ftTr.className = 'stat-row';
-  ftTr.innerHTML = `<td>Floor Target</td>` + METRIC_META.map(({ key }) => `<td>${fmtPrice(res.metricResults[key].floorTarget)}</td>`).join('');
-  body.appendChild(ftTr);
-}
-
-function renderSummaryTab(res) {
-  const acqGrid = document.getElementById('summary-acquisition-grid');
-  if (acqGrid) {
-    acqGrid.innerHTML = `
-      <div class="kv-item"><div class="kv-label">Weighted Intrinsic Value</div><div class="kv-val blue">${fmtPrice(res.weightedIntrinsic)}</div></div>
-      <div class="kv-item"><div class="kv-label">Weighted Floor Target</div><div class="kv-val red">${fmtPrice(res.weightedFloor)}</div></div>
-      <div class="kv-item"><div class="kv-label">Buy Limit (${stock.buyDiscountPct}% Disc.)</div><div class="kv-val green">${fmtPrice(res.buyLimit)}</div></div>
-      <div class="kv-item"><div class="kv-label">Sell Target (Fair)</div><div class="kv-val">${fmtPrice(res.weightedIntrinsic)}</div></div>
-      <div class="kv-item"><div class="kv-label">Potential Upside</div><div class="kv-val green">${fmtPct(res.upsidePct)}</div></div>
-      <div class="kv-item"><div class="kv-label">Potential Downside</div><div class="kv-val red">${fmtPct(res.downsidePct)}</div></div>
-    `;
-  }
-
-  const benchGrid = document.getElementById('benchmarks-grid');
-  if (benchGrid) {
-    benchGrid.innerHTML = `
-      <div class="field-box">
-        <label>DCF Value (5 Yrs)</label>
-        <input type="number" step="0.01" id="inp-dcf5" value="${stock.benchmarks.dcf5yr}" />
-      </div>
-      <div class="field-box">
-        <label>Wall St Target (12M)</label>
-        <input type="number" step="0.01" id="inp-ws12" value="${stock.benchmarks.wallSt12m}" />
-      </div>
-      <div class="field-box">
-        <label>Multiples Value (12M)</label>
-        <input type="number" step="0.01" id="inp-mult12" value="${stock.benchmarks.multiples12m}" />
-      </div>
-      <div class="field-box">
-        <label>Buy Discount %</label>
-        <input type="number" step="1" id="inp-disc" value="${stock.buyDiscountPct}" />
-      </div>
-    `;
-
-    benchGrid.querySelector('#inp-dcf5').addEventListener('change', (e) => {
-      stock.benchmarks.dcf5yr = parseFloat(e.target.value) || 0;
-      renderAll();
-    });
-    benchGrid.querySelector('#inp-ws12').addEventListener('change', (e) => {
-      stock.benchmarks.wallSt12m = parseFloat(e.target.value) || 0;
-      renderAll();
-    });
-    benchGrid.querySelector('#inp-mult12').addEventListener('change', (e) => {
-      stock.benchmarks.multiples12m = parseFloat(e.target.value) || 0;
-      renderAll();
-    });
-    benchGrid.querySelector('#inp-disc').addEventListener('change', (e) => {
-      stock.buyDiscountPct = parseFloat(e.target.value) || 15;
-      renderAll();
-    });
-  }
-}
-
-function renderForecastsTab(res) {
-  const epsBody = document.getElementById('eps-forecast-body');
-  if (epsBody) {
-    epsBody.innerHTML = '';
-    const basePrice = res.price;
-    const baseFwdPe = stock.epsForecast[0].val > 0 ? (stock.benchmarks.dcf5yr || 7.69) / stock.epsForecast[0].val : 14.79;
-
-    stock.epsForecast.forEach((row, idx) => {
-      const prev = idx > 0 ? stock.epsForecast[idx - 1].val : null;
-      const gRate = prev && prev > 0 ? ((row.val - prev) / prev) * 100 : null;
-      const impliedPrice = row.val * baseFwdPe;
-      const totGrowth = basePrice > 0 ? ((impliedPrice - basePrice) / basePrice) * 100 : 0;
-
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${row.year}</td>
-        <td><input type="number" step="0.01" class="cell-input" value="${row.val}" /></td>
-        <td>${gRate !== null ? gRate.toFixed(2) + '%' : '-'}</td>
-        <td>${fmtPrice(impliedPrice)}</td>
-        <td>${fmtPct(totGrowth)}</td>
-      `;
-      tr.querySelector('input').addEventListener('change', (e) => {
-        stock.epsForecast[idx].val = parseFloat(e.target.value) || 0;
-        renderAll();
-      });
-      epsBody.appendChild(tr);
-    });
-  }
-
-  const revBody = document.getElementById('rev-forecast-body');
-  if (revBody) {
-    revBody.innerHTML = '';
-    stock.revForecast.forEach((row, idx) => {
-      const prev = idx > 0 ? stock.revForecast[idx - 1].val : null;
-      const gRate = prev && prev > 0 ? ((row.val - prev) / prev) * 100 : null;
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${row.year}</td>
-        <td><input type="number" step="0.01" class="cell-input" value="${row.val}" /></td>
-        <td>${gRate !== null ? gRate.toFixed(2) + '%' : '-'}</td>
-      `;
-      tr.querySelector('input').addEventListener('change', (e) => {
-        stock.revForecast[idx].val = parseFloat(e.target.value) || 0;
-        renderAll();
-      });
-      revBody.appendChild(tr);
-    });
-  }
-
-  const scenBody = document.getElementById('pe-scenarios-body');
-  if (scenBody) {
-    scenBody.innerHTML = '';
-    const eps27 = stock.epsForecast[1]?.val || 0;
-    const eps29 = stock.epsForecast[3]?.val || 0;
-    const items = [
-      { key: 'conservative', label: 'Conservative' },
-      { key: 'moderate', label: 'Moderate' },
-      { key: 'bullish', label: 'Bullish' }
-    ];
-
-    items.forEach(({ key, label }) => {
-      const mult = stock.peScenarios[key];
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${label}</td>
-        <td><input type="number" step="0.01" class="cell-input" value="${mult}" /></td>
-        <td>${fmtPrice(eps27 * mult)}</td>
-        <td>${fmtPrice(eps29 * mult)}</td>
-      `;
-      tr.querySelector('input').addEventListener('change', (e) => {
-        stock.peScenarios[key] = parseFloat(e.target.value) || 0;
-        renderAll();
-      });
-      scenBody.appendChild(tr);
-    });
-  }
-}
-
-function renderFundamentalsTab(res) {
-  const grid = document.getElementById('fundamentals-grid');
-  if (!grid) return;
-
-  const fields = [
-    { key: 'currentEps', label: 'Current EPS', step: '0.01' },
-    { key: 'currentRevPerShare', label: 'Revenue / Share', step: '0.01' },
-    { key: 'fcfPerShare', label: 'FCF / Share (Fwd)', step: '0.01' },
-    { key: 'cfPerShare', label: 'Cash Flow / Share', step: '0.01' },
-    { key: 'divPerShare', label: 'Dividend / Share', step: '0.001' },
-    { key: 'usdCad', label: 'USD/CAD Rate', step: '0.0001' },
-    { key: 'ebitda', label: 'EBITDA', step: '1000000' },
-    { key: 'netDebt', label: 'Net Debt', step: '1000000' },
-    { key: 'shares', label: 'Outstanding Shares', step: '1000' }
-  ];
-
-  grid.innerHTML = '';
-  fields.forEach(({ key, label, step }) => {
-    const box = document.createElement('div');
-    box.className = 'field-box';
-    box.innerHTML = `
-      <label>${label}</label>
-      <input type="number" step="${step}" value="${stock[key]}" />
-    `;
-    box.querySelector('input').addEventListener('change', (e) => {
-      stock[key] = parseFloat(e.target.value) || 0;
-      renderAll();
-    });
-    grid.appendChild(box);
-  });
-
-  const extra = document.createElement('div');
-  extra.className = 'field-box';
-  extra.innerHTML = `
-    <label>FCF Yield / Div Yield</label>
-    <input type="text" readonly value="${res.fcfYield.toFixed(2)}% / ${res.divYield.toFixed(2)}%" />
-  `;
-  grid.appendChild(extra);
-}
-
-// --- Live Fetch (FX + FMP + Yahoo Fallback) ---
-function normalizeTicker(raw) {
-  const clean = raw.trim().toUpperCase();
-  if (clean.startsWith('TSE:') || clean.startsWith('TSX:')) {
-    return { display: clean, apiSymbol: clean.split(':')[1] + '.TO', currency: 'CAD' };
-  }
-  if (clean.endsWith('.TO') || clean.endsWith('.V')) {
-    return { display: 'TSE:' + clean.split('.')[0], apiSymbol: clean, currency: 'CAD' };
-  }
-  return { display: clean, apiSymbol: clean, currency: 'USD' };
-}
-
-async function fetchUsdCadRate() {
+function loadStorage() {
   try {
-    const r = await fetch('https://api.frankfurter.app/latest?from=USD&to=CAD');
-    const d = await r.json();
-    if (d && d.rates && d.rates.CAD) {
-      stock.usdCad = Number(d.rates.CAD);
+    const wl = localStorage.getItem(STORAGE_WATCHLIST);
+    watchlist = wl ? JSON.parse(wl) : [clone(DEFAULT_AQN)];
+    if (!Array.isArray(watchlist) || watchlist.length === 0) {
+      watchlist = [clone(DEFAULT_AQN)];
     }
+    const active = localStorage.getItem(STORAGE_ACTIVE);
+    if (active) {
+      const parsed = JSON.parse(active);
+      state = { ...clone(DEFAULT_AQN), ...parsed };
+    } else {
+      state = clone(watchlist[0]);
+    }
+  } catch {
+    watchlist = [clone(DEFAULT_AQN)];
+    state = clone(DEFAULT_AQN);
+  }
+}
+
+function persistActive() {
+  try {
+    localStorage.setItem(STORAGE_ACTIVE, JSON.stringify(state));
   } catch {}
 }
 
-async function fetchTickerData(rawSymbol) {
-  if (!rawSymbol) return;
-  const { display, apiSymbol, currency } = normalizeTicker(rawSymbol);
-  showToast(`Fetching ${display}...`);
+function saveToWatchlist() {
+  const idx = watchlist.findIndex((item) => item.symbol.toUpperCase() === state.symbol.toUpperCase());
+  if (idx >= 0) {
+    watchlist[idx] = clone(state);
+  } else {
+    watchlist.unshift(clone(state));
+  }
+  localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(watchlist));
+  persistActive();
+  showToast(`Saved ${state.symbol} to Watchlist`);
+}
 
-  await fetchUsdCadRate();
+function computeValuation() {
+  const price = Number(state.price) || 0;
+  const eps = Number(state.eps) || 0;
+  const rev = Number(state.revenuePerShare) || 0;
+  const cf = Number(state.cashFlowPerShare) || 0;
+  const fcf = Number(state.fcfPerShare) || 0;
+  const div = Number(state.dividendPerShare) || 0;
+  const book = Number(state.bookPerShare) || 0;
+  const shares = Number(state.shares) || 0;
+  const netDebt = Number(state.netDebt) || 0;
+  const ebitda = Number(state.ebitda) || 0;
+  const fx = state.currency === 'CAD' ? (Number(state.fxRate) || 1) : 1;
 
-  const fmpKey = (localStorage.getItem(STORAGE_FMP_KEY) || '').trim();
+  const marketCap = price * shares;
+  const impliedEv = marketCap + netDebt;
+
+  const currentPe = eps > 0 ? price / eps : (Number(state.multiples.pe[7]) || 0);
+  const eps2027 = Number(state.forecasts.eps[1]) || eps;
+  const forwardPe = eps2027 > 0 ? price / eps2027 : currentPe;
+  const growth2027 = eps > 0 && eps2027 > 0 ? ((eps2027 - eps) / eps) * 100 : 0;
+  const pegRatio = growth2027 > 0 ? currentPe / growth2027 : 0;
+
+  const currentPs = Number(state.multiples.ps[7]) || (rev > 0 ? price / rev : 0);
+  const currentPcf = cf > 0 ? price / cf : (Number(state.multiples.pcf[7]) || 0);
+  const currentEvEbitda = Number(state.multiples.evEbitda[7]) || (ebitda > 0 ? impliedEv / (ebitda * fx) : 0);
+  const currentEvSales = Number(state.multiples.evSales[7]) || 0;
+  const currentBookSh = Number(state.multiples.bookSh[7]) || book;
+
+  const fcfYield = price > 0 ? (fcf / price) * 100 : 0;
+  const divYield = price > 0 ? (div / price) * 100 : 0;
+
+  const metricResults = {};
+  let totalWeight = 0;
+  let weightedIntrinsic = 0;
+  let weightedFloor = 0;
+
+  METRIC_META.forEach(({ key }) => {
+    const histSlice = (state.multiples[key] || []).slice(0, 7);
+    const median = calcMedian(histSlice);
+    let currentVal = 0;
+    if (key === 'evEbitda') currentVal = currentEvEbitda;
+    else if (key === 'pe') currentVal = currentPe;
+    else if (key === 'ps') currentVal = currentPs;
+    else if (key === 'pcf') currentVal = currentPcf;
+    else if (key === 'evSales') currentVal = currentEvSales;
+    else if (key === 'bookSh') currentVal = currentBookSh;
+
+    const upsidePct = currentVal > 0 && median > 0 ? ((median - currentVal) / currentVal) * 100 : 0;
+    const targetPrice = currentVal > 0 && median > 0 ? price * (median / currentVal) : price;
+
+    const floorMult = Number(state.floorMultiples[key]) || 0;
+    let floorPrice = price;
+    if (key === 'bookSh') {
+      floorPrice = currentBookSh * floorMult;
+    } else if (currentVal > 0 && floorMult > 0) {
+      floorPrice = price * (floorMult / currentVal);
+    }
+
+    const w = Number(state.weights[key]) || 0;
+    totalWeight += w;
+    weightedIntrinsic += targetPrice * (w / 100);
+    weightedFloor += floorPrice * (w / 100);
+
+    metricResults[key] = {
+      median,
+      current: currentVal,
+      upsidePct,
+      targetPrice,
+      floorPrice,
+      floorMult,
+      weight: w
+    };
+  });
+
+  if (totalWeight > 0 && totalWeight !== 100) {
+    weightedIntrinsic = weightedIntrinsic * (100 / totalWeight);
+    weightedFloor = weightedFloor * (100 / totalWeight);
+  }
+
+  const buyLimit = weightedIntrinsic * 0.85;
+  const potentialUpside = price > 0 ? ((weightedIntrinsic - price) / price) * 100 : 0;
+  const potentialDownside = price > 0 ? ((weightedFloor - price) / price) * 100 : 0;
+
+  const fwdBasePe = Number(state.forecasts.forwardPeBase) || forwardPe || currentPe;
+  const fwdGuidancePrice = eps * fwdBasePe;
+  const fwdGuidanceUpside = price > 0 ? ((fwdGuidancePrice - price) / price) * 100 : 0;
+
+  return {
+    price,
+    marketCap,
+    impliedEv,
+    currentPe,
+    forwardPe,
+    pegRatio,
+    currentPs,
+    currentPcf,
+    currentEvEbitda,
+    currentEvSales,
+    currentBookSh,
+    fcfYield,
+    divYield,
+    metricResults,
+    totalWeight,
+    weightedIntrinsic,
+    weightedFloor,
+    buyLimit,
+    potentialUpside,
+    potentialDownside,
+    fwdGuidancePrice,
+    fwdGuidanceUpside
+  };
+}
+
+function buildRulerTicks() {
+  const ruler = document.getElementById('gauge-ruler');
+  if (!ruler || ruler.children.length > 0) return;
+  for (let i = 0; i <= 24; i++) {
+    const tick = document.createElement('span');
+    tick.className = 'gauge-tick' + (i % 4 === 0 ? ' major' : '');
+    ruler.appendChild(tick);
+  }
+}
+
+function updateGaugePositions(v) {
+  const values = [v.weightedFloor, v.buyLimit, v.price, v.weightedIntrinsic].filter((x) => x > 0);
+  if (values.length === 0) return;
+
+  const minVal = Math.min(...values) * 0.94;
+  const maxVal = Math.max(...values) * 1.05;
+  const span = Math.max(maxVal - minVal, 0.01);
+
+  const toPct = (val) => {
+    const raw = ((val - minVal) / span) * 100;
+    return Math.max(6, Math.min(94, raw));
+  };
+
+  const pFloor = toPct(v.weightedFloor);
+  const pBuy = toPct(v.buyLimit);
+  const pCurr = toPct(v.price);
+  const pInt = toPct(v.weightedIntrinsic);
+
+  const mFloor = document.getElementById('marker-floor');
+  const mBuy = document.getElementById('marker-buy');
+  const mCurr = document.getElementById('marker-current');
+  const mInt = document.getElementById('marker-intrinsic');
+
+  if (mFloor) mFloor.style.left = `${pFloor}%`;
+  if (mBuy) mBuy.style.left = `${pBuy}%`;
+  if (mCurr) mCurr.style.left = `${pCurr}%`;
+  if (mInt) mInt.style.left = `${pInt}%`;
+
+  const lblCurr = document.getElementById('gauge-top-current');
+  const lblInt = document.getElementById('gauge-top-intrinsic');
+  const lblFloor = document.getElementById('gauge-bot-floor');
+  const lblBuy = document.getElementById('gauge-bot-buy');
+
+  if (lblCurr) lblCurr.style.left = `${Math.max(14, Math.min(82, pCurr))}%`;
+  if (lblInt) lblInt.style.left = `${Math.max(22, Math.min(88, pInt))}%`;
+  if (lblFloor) lblFloor.style.left = `${Math.max(12, Math.min(78, pFloor))}%`;
+  if (lblBuy) lblBuy.style.left = `${Math.max(18, Math.min(86, pBuy))}%`;
+}
+
+function renderWeightGrid(v) {
+  const grid = document.getElementById('weight-cards-grid');
+  if (!grid) return;
+
+  if (grid.children.length === 0) {
+    METRIC_META.forEach(({ key, label }) => {
+      const card = document.createElement('div');
+      card.className = 'weight-card';
+      card.innerHTML = `
+        <div class="wc-title">${label}</div>
+        <div class="wc-sub" id="wc-sub-${key}">(0%) Target $0.00</div>
+        <input type="range" class="wc-slider" id="wc-slider-${key}" min="0" max="100" step="5" value="${state.weights[key] || 0}" />
+      `;
+      const slider = card.querySelector('input');
+      slider.addEventListener('input', (e) => {
+        state.weights[key] = Number(e.target.value);
+        persistActive();
+        renderAll();
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  METRIC_META.forEach(({ key }) => {
+    const res = v.metricResults[key];
+    const sub = document.getElementById(`wc-sub-${key}`);
+    const slider = document.getElementById(`wc-slider-${key}`);
+    if (sub && res) {
+      sub.textContent = `(${res.weight}%) Target ${fmtMoney(res.targetPrice)}`;
+    }
+    if (slider) {
+      slider.value = state.weights[key] || 0;
+    }
+  });
+
+  const totalText = document.getElementById('total-weight-text');
+  const totalBox = document.getElementById('total-weight-box');
+  if (totalText) totalText.textContent = `${v.totalWeight}%`;
+  if (totalBox) {
+    totalBox.classList.toggle('invalid', v.totalWeight !== 100);
+  }
+}
+
+function renderMultiplesTable(v) {
+  const tbody = document.getElementById('multiples-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const years = state.multiples.years;
+
+  years.forEach((yr, idx) => {
+    const tr = document.createElement('tr');
+    let html = `<td>${yr}</td>`;
+    METRIC_META.forEach(({ key }) => {
+      const val = state.multiples[key][idx];
+      html += `<td><input type="number" step="0.01" class="matrix-input" data-key="${key}" data-idx="${idx}" value="${val !== null && val !== undefined ? val : ''}" placeholder="—" /></td>`;
+    });
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+
+  // Median Row
+  const trMed = document.createElement('tr');
+  trMed.className = 'row-summary';
+  let medHtml = `<td>Median</td>`;
+  METRIC_META.forEach(({ key }) => {
+    medHtml += `<td>${v.metricResults[key].median.toFixed(2)}</td>`;
+  });
+  trMed.innerHTML = medHtml;
+  tbody.appendChild(trMed);
+
+  // Upside % Row
+  const trUp = document.createElement('tr');
+  trUp.className = 'row-summary';
+  let upHtml = `<td>Upside %</td>`;
+  METRIC_META.forEach(({ key }) => {
+    const u = v.metricResults[key].upsidePct;
+    upHtml += `<td class="${u >= 0 ? 'pos-text' : 'neg-text'}">${fmtPct(u)}</td>`;
+  });
+  trUp.innerHTML = upHtml;
+  tbody.appendChild(trUp);
+
+  // Price Target Row
+  const trTarget = document.createElement('tr');
+  trTarget.className = 'row-summary';
+  let tHtml = `<td>Target</td>`;
+  METRIC_META.forEach(({ key }) => {
+    tHtml += `<td class="pos-text">${fmtMoney(v.metricResults[key].targetPrice)}</td>`;
+  });
+  trTarget.innerHTML = tHtml;
+  tbody.appendChild(trTarget);
+
+  // Floor Multiple Row (Editable)
+  const trFloorMult = document.createElement('tr');
+  let fmHtml = `<td>Floor Mult</td>`;
+  METRIC_META.forEach(({ key }) => {
+    fmHtml += `<td><input type="number" step="0.01" class="matrix-input floor-mult-input" data-key="${key}" value="${state.floorMultiples[key] ?? ''}" /></td>`;
+  });
+  trFloorMult.innerHTML = fmHtml;
+  tbody.appendChild(trFloorMult);
+
+  // Floor Target Row
+  const trFloorTarget = document.createElement('tr');
+  trFloorTarget.className = 'row-summary';
+  let ftHtml = `<td>Floor $</td>`;
+  METRIC_META.forEach(({ key }) => {
+    ftHtml += `<td class="neg-text">${fmtMoney(v.metricResults[key].floorPrice)}</td>`;
+  });
+  trFloorTarget.innerHTML = ftHtml;
+  tbody.appendChild(trFloorTarget);
+
+  tbody.querySelectorAll('.matrix-input:not(.floor-mult-input)').forEach((inp) => {
+    inp.addEventListener('change', (e) => {
+      const k = e.target.dataset.key;
+      const i = Number(e.target.dataset.idx);
+      const raw = e.target.value.trim();
+      state.multiples[k][i] = raw === '' ? null : Number(raw);
+      persistActive();
+      renderAll();
+    });
+  });
+
+  tbody.querySelectorAll('.floor-mult-input').forEach((inp) => {
+    inp.addEventListener('change', (e) => {
+      const k = e.target.dataset.key;
+      state.floorMultiples[k] = Number(e.target.value) || 0;
+      persistActive();
+      renderAll();
+    });
+  });
+}
+
+function renderSummaryAndForecasts(v) {
+  const elIntrinsic = document.getElementById('sum-intrinsic');
+  const elFloor = document.getElementById('sum-floor');
+  const elBuy = document.getElementById('sum-buy');
+  const elFwd = document.getElementById('sum-fwd');
+  const elFcfY = document.getElementById('sum-fcf-yield');
+  const elDivY = document.getElementById('sum-div-yield');
+
+  if (elIntrinsic) elIntrinsic.textContent = fmtMoney(v.weightedIntrinsic);
+  if (elFloor) elFloor.textContent = fmtMoney(v.weightedFloor);
+  if (elBuy) elBuy.textContent = fmtMoney(v.buyLimit);
+  if (elFwd) elFwd.textContent = `${fmtMoney(v.fwdGuidancePrice)} (${fmtPct(v.fwdGuidanceUpside)})`;
+  if (elFcfY) elFcfY.textContent = fmtPct(v.fcfYield, false);
+  if (elDivY) elDivY.textContent = fmtPct(v.divYield, false);
+
+  const epsTbody = document.getElementById('eps-forecast-tbody');
+  if (epsTbody) {
+    epsTbody.innerHTML = '';
+    const baseFwdPe = Number(state.forecasts.forwardPeBase) || v.forwardPe || v.currentPe || 14.79;
+    state.forecasts.years.forEach((yr, idx) => {
+      const epsVal = Number(state.forecasts.eps[idx]) || 0;
+      const prevEps = idx > 0 ? (Number(state.forecasts.eps[idx - 1]) || 0) : 0;
+      const growth = idx > 0 && prevEps > 0 ? ((epsVal - prevEps) / prevEps) * 100 : null;
+      const impliedPrice = epsVal * baseFwdPe;
+      const totGrowth = v.price > 0 ? ((impliedPrice - v.price) / v.price) * 100 : 0;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${yr}</td>
+        <td><input type="number" step="0.01" class="matrix-input eps-fc-inp" data-idx="${idx}" value="${epsVal}" /></td>
+        <td>${growth !== null ? growth.toFixed(2) + '%' : '—'}</td>
+        <td>${fmtMoney(impliedPrice)}</td>
+        <td class="${totGrowth >= 0 ? 'pos-text' : 'neg-text'}">${fmtPct(totGrowth)}</td>
+      `;
+      epsTbody.appendChild(tr);
+    });
+
+    epsTbody.querySelectorAll('.eps-fc-inp').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const i = Number(e.target.dataset.idx);
+        state.forecasts.eps[i] = Number(e.target.value) || 0;
+        if (i === 0) state.eps = state.forecasts.eps[0];
+        persistActive();
+        renderAll();
+      });
+    });
+  }
+
+  const revTbody = document.getElementById('rev-forecast-tbody');
+  if (revTbody) {
+    revTbody.innerHTML = '';
+    state.forecasts.years.forEach((yr, idx) => {
+      const revVal = Number(state.forecasts.rev[idx]) || 0;
+      const prevRev = idx > 0 ? (Number(state.forecasts.rev[idx - 1]) || 0) : 0;
+      const growth = idx > 0 && prevRev > 0 ? ((revVal - prevRev) / prevRev) * 100 : null;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${yr}</td>
+        <td><input type="number" step="0.01" class="matrix-input rev-fc-inp" data-idx="${idx}" value="${revVal}" /></td>
+        <td>${growth !== null ? growth.toFixed(2) + '%' : '—'}</td>
+      `;
+      revTbody.appendChild(tr);
+    });
+
+    revTbody.querySelectorAll('.rev-fc-inp').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const i = Number(e.target.dataset.idx);
+        state.forecasts.rev[i] = Number(e.target.value) || 0;
+        if (i === 0) state.revenuePerShare = state.forecasts.rev[0];
+        persistActive();
+        renderAll();
+      });
+    });
+  }
+
+  // Historic P/E Scenarios (Conservative / Moderate / Bullish)
+  const validPe = (state.multiples.pe || []).slice(0, 7).filter((x) => x !== null && x > 0).sort((a, b) => a - b);
+  const consPe = validPe.length ? Math.min(...validPe) * 0.753 : 12.96;
+  const modPe = v.metricResults.pe ? v.metricResults.pe.median * 0.935 : 16.12;
+  const bullPe = validPe.length ? Math.max(...validPe) * 1.098 : 23.61;
+
+  const eps27 = Number(state.forecasts.eps[1]) || v.price / 14.12;
+  const eps29 = Number(state.forecasts.eps[3]) || eps27;
+
+  const scenTbody = document.getElementById('pe-scenarios-tbody');
+  if (scenTbody) {
+    const rows = [
+      { name: 'Conservative', pe: consPe },
+      { name: 'Moderate', pe: modPe },
+      { name: 'Bullish', pe: bullPe }
+    ];
+    scenTbody.innerHTML = rows.map((r) => `
+      <tr>
+        <td>${r.name}</td>
+        <td>${r.pe.toFixed(2)}</td>
+        <td>${fmtMoney(eps27 * r.pe)}</td>
+        <td>${fmtMoney(eps29 * r.pe)}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+function syncFundamentalInputs(v) {
+  const bindVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) {
+      el.value = val ?? '';
+    }
+  };
+
+  bindVal('fund-currency', state.currency);
+  bindVal('fund-fx', state.fxRate);
+  bindVal('fund-eps', state.eps);
+  bindVal('fund-rev', state.revenuePerShare);
+  bindVal('fund-ebitda', state.ebitda);
+  bindVal('fund-netdebt', state.netDebt);
+  bindVal('fund-shares', state.shares);
+  bindVal('fund-fcf', state.fcfPerShare);
+  bindVal('fund-cf', state.cashFlowPerShare);
+  bindVal('fund-div', state.dividendPerShare);
+  bindVal('bench-dcf', state.alphaspreadDcf);
+  bindVal('bench-wallst', state.wallStTarget);
+  bindVal('bench-mult', state.multiplesTarget);
+
+  const mcapEl = document.getElementById('fund-mcap');
+  const evEl = document.getElementById('fund-ev');
+  if (mcapEl) mcapEl.textContent = fmtCompact(v.marketCap);
+  if (evEl) evEl.textContent = fmtCompact(v.impliedEv);
+}
+
+function renderAll() {
+  const v = computeValuation();
+
+  const symDisplay = document.getElementById('hero-symbol-display');
+  const subStats = document.getElementById('hero-sub-stats');
+  const priceInput = document.getElementById('hero-price-input');
+  const currCode = document.getElementById('hero-currency-code');
+  const badge = document.getElementById('hero-upside-badge');
+
+  if (symDisplay) symDisplay.textContent = state.symbol.replace(':', ': ');
+  if (subStats) {
+    subStats.textContent = `P/E ${v.currentPe.toFixed(2)} • Fwd ${v.forwardPe.toFixed(2)} • PEG ${v.pegRatio.toFixed(2)}`;
+  }
+  if (priceInput && document.activeElement !== priceInput) {
+    priceInput.value = Number(state.price).toFixed(2);
+  }
+  if (currCode) currCode.textContent = state.currency;
+
+  if (badge) {
+    badge.textContent = `${fmtPct(v.potentialUpside)} Upside`;
+    badge.classList.toggle('negative', v.potentialUpside < 0);
+  }
+
+  const gCurr = document.getElementById('gauge-current-val');
+  const gInt = document.getElementById('gauge-intrinsic-val');
+  const gFloor = document.getElementById('gauge-floor-val');
+  const gBuy = document.getElementById('gauge-buy-val');
+  const gDown = document.getElementById('gauge-downside-text');
+
+  if (gCurr) gCurr.textContent = fmtMoney(v.price);
+  if (gInt) gInt.textContent = fmtMoney(v.weightedIntrinsic);
+  if (gFloor) gFloor.textContent = fmtMoney(v.weightedFloor);
+  if (gBuy) gBuy.textContent = fmtMoney(v.buyLimit);
+  if (gDown) {
+    gDown.textContent = `${fmtPct(v.potentialDownside)} Downside`;
+    gDown.style.color = v.potentialDownside >= 0 ? '#34d399' : '#f87171';
+  }
+
+  buildRulerTicks();
+  updateGaugePositions(v);
+  renderWeightGrid(v);
+  renderMultiplesTable(v);
+  renderSummaryAndForecasts(v);
+  syncFundamentalInputs(v);
+}
+
+// --- Live Ticker & FX Data Lookup ---
+function normalizeTicker(rawInput) {
+  let clean = rawInput.trim().toUpperCase();
+  let isCanadian = false;
+  let apiSymbol = clean;
+
+  if (clean.startsWith('TSE:') || clean.startsWith('TSX:')) {
+    const base = clean.split(':')[1];
+    apiSymbol = `${base}.TO`;
+    isCanadian = true;
+  } else if (clean.startsWith('CVE:') || clean.startsWith('TSXV:')) {
+    const base = clean.split(':')[1];
+    apiSymbol = `${base}.V`;
+    isCanadian = true;
+  } else if (clean.endsWith('.TO') || clean.endsWith('.V')) {
+    isCanadian = true;
+    const base = clean.split('.')[0];
+    clean = `TSE:${base}`;
+  }
+
+  return { displaySymbol: clean, apiSymbol, isCanadian };
+}
+
+async function fetchLiveFxRate() {
+  try {
+    const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=CAD');
+    const data = await res.json();
+    if (data && data.rates && data.rates.CAD) {
+      return Number(data.rates.CAD);
+    }
+  } catch {}
+  return state.fxRate || 1.42405;
+}
+
+async function fetchStockFromWeb(rawTicker) {
+  const { displaySymbol, apiSymbol, isCanadian } = normalizeTicker(rawTicker);
+  const fmpKey = (localStorage.getItem(STORAGE_API_KEY) || '').trim();
+
+  showToast(`Fetching ${displaySymbol}...`);
+
+  const fx = await fetchLiveFxRate();
+
   if (fmpKey) {
     try {
-      const [quoteRes, kmRes, estRes] = await Promise.all([
-        fetch(`https://financialmodelingprep.com/api/v3/quote/${apiSymbol}?apikey=${fmpKey}`).then((r) => r.json()),
-        fetch(`https://financialmodelingprep.com/api/v3/key-metrics/${apiSymbol}?limit=5&apikey=${fmpKey}`).then((r) => r.json()),
-        fetch(`https://financialmodelingprep.com/api/v3/analyst-estimates/${apiSymbol}?limit=4&apikey=${fmpKey}`).then((r) => r.json())
+      const base = 'https://financialmodelingprep.com/api/v3';
+      const [quoteRes, metricsRes, incomeRes, bsRes, estRes, ptRes] = await Promise.all([
+        fetch(`${base}/quote/${encodeURIComponent(apiSymbol)}?apikey=${fmpKey}`).then((r) => r.json()),
+        fetch(`${base}/key-metrics/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()),
+        fetch(`${base}/income-statement/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()),
+        fetch(`${base}/balance-sheet-statement/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()),
+        fetch(`${base}/analyst-estimates/${encodeURIComponent(apiSymbol)}?limit=4&apikey=${fmpKey}`).then((r) => r.json()),
+        fetch(`${base}/price-target-consensus/${encodeURIComponent(apiSymbol)}?apikey=${fmpKey}`).then((r) => r.json())
       ]);
 
-      if (Array.isArray(quoteRes) && quoteRes.length > 0) {
+      if (Array.isArray(quoteRes) && quoteRes.length > 0 && quoteRes[0].price) {
         const q = quoteRes[0];
-        stock.symbol = display;
-        stock.currency = currency;
-        stock.price = Number(q.price) || stock.price;
-        stock.currentEps = Number(q.eps) || stock.currentEps;
-        stock.shares = Number(q.sharesOutstanding) || stock.shares;
+        const newState = clone(DEFAULT_AQN);
+        newState.symbol = displaySymbol;
+        newState.currency = isCanadian ? 'CAD' : 'USD';
+        newState.fxRate = fx;
+        newState.price = Number(q.price);
+        newState.eps = Number(q.eps) || 0;
+        newState.shares = Number(q.sharesOutstanding) || 0;
 
-        if (Array.isArray(kmRes) && kmRes.length > 0) {
-          const ordered = [...kmRes].reverse();
-          const years = ordered.map((item) => new Date(item.date).getFullYear());
-          stock.history.years = years;
-          stock.history.evEbitda = ordered.map((item) => Number(item.enterpriseValueOverEBITDA?.toFixed(2)) || null);
-          stock.history.pe = ordered.map((item) => Number(item.peRatio?.toFixed(2)) || null);
-          stock.history.ps = ordered.map((item) => Number(item.priceToSalesRatio?.toFixed(2)) || null);
-          stock.history.pcf = ordered.map((item) => Number(item.pocfratio?.toFixed(2)) || null);
-          stock.history.evSales = ordered.map((item) => Number(item.evToSales?.toFixed(2)) || null);
-          stock.history.bookShare = ordered.map((item) => Number(item.bookValuePerShare?.toFixed(2)) || null);
-
-          const latest = kmRes[0];
-          stock.currentMultiples.evEbitda = Number(latest.enterpriseValueOverEBITDA?.toFixed(2)) || stock.currentMultiples.evEbitda;
-          stock.currentMultiples.pe = Number(latest.peRatio?.toFixed(2)) || stock.currentMultiples.pe;
-          stock.currentMultiples.ps = Number(latest.priceToSalesRatio?.toFixed(2)) || stock.currentMultiples.ps;
-          stock.currentMultiples.pcf = Number(latest.pocfratio?.toFixed(2)) || stock.currentMultiples.pcf;
-          stock.currentMultiples.evSales = Number(latest.evToSales?.toFixed(2)) || stock.currentMultiples.evSales;
-          stock.currentMultiples.bookShare = Number(latest.bookValuePerShare?.toFixed(2)) || stock.currentMultiples.bookShare;
-          stock.fcfPerShare = Number(latest.freeCashFlowPerShare?.toFixed(2)) || stock.fcfPerShare;
-          stock.cfPerShare = Number(latest.operatingCashFlowPerShare?.toFixed(2)) || stock.cfPerShare;
+        if (Array.isArray(incomeRes) && incomeRes.length > 0) {
+          const latestInc = incomeRes[0];
+          newState.ebitda = Number(latestInc.ebitda) || 0;
+          if (newState.shares > 0 && latestInc.revenue) {
+            newState.revenuePerShare = Number(latestInc.revenue) / newState.shares;
+          }
         }
 
-        if (Array.isArray(estRes) && estRes.length > 0) {
-          estRes.slice(0, 4).forEach((e, i) => {
-            if (stock.epsForecast[i] && e.estimatedEpsAvg) {
-              stock.epsForecast[i].val = Number(e.estimatedEpsAvg.toFixed(2));
+        if (Array.isArray(bsRes) && bsRes.length > 0) {
+          const latestBs = bsRes[0];
+          newState.netDebt = Number(latestBs.netDebt) || ((Number(latestBs.totalDebt) || 0) - (Number(latestBs.cashAndShortTermInvestments) || 0));
+        }
+
+        if (Array.isArray(metricsRes) && metricsRes.length > 0) {
+          const m0 = metricsRes[0];
+          newState.fcfPerShare = Number(m0.freeCashFlowPerShare) || 0;
+          newState.cashFlowPerShare = Number(m0.operatingCashFlowPerShare) || 0;
+          newState.bookPerShare = Number(m0.bookValuePerShare) || 0;
+          newState.dividendPerShare = (Number(m0.dividendYield) || 0) * newState.price;
+
+          // Populate 2021-2026 historical slots from FMP key-metrics
+          const reversed = [...metricsRes].reverse();
+          const startSlot = Math.max(0, 8 - reversed.length);
+          reversed.forEach((m, i) => {
+            const slot = startSlot + i;
+            if (slot < 8) {
+              newState.multiples.evEbitda[slot] = m.enterpriseValueOverEBITDA ? Number(Number(m.enterpriseValueOverEBITDA).toFixed(2)) : null;
+              newState.multiples.pe[slot] = m.peRatio ? Number(Number(m.peRatio).toFixed(2)) : null;
+              newState.multiples.ps[slot] = m.priceToSalesRatio ? Number(Number(m.priceToSalesRatio).toFixed(2)) : null;
+              newState.multiples.pcf[slot] = m.pocfratio ? Number(Number(m.pocfratio).toFixed(2)) : null;
+              newState.multiples.evSales[slot] = m.evToSales ? Number(Number(m.evToSales).toFixed(2)) : null;
+              newState.multiples.bookSh[slot] = m.bookValuePerShare ? Number(Number(m.bookValuePerShare).toFixed(2)) : null;
             }
           });
         }
 
+        if (Array.isArray(estRes) && estRes.length > 0) {
+          estRes.slice(0, 4).forEach((est, idx) => {
+            if (est.estimatedEpsAvg) newState.forecasts.eps[idx] = Number(Number(est.estimatedEpsAvg).toFixed(2));
+            if (est.estimatedRevenueAvg && newState.shares > 0) {
+              newState.forecasts.rev[idx] = Number((Number(est.estimatedRevenueAvg) / newState.shares).toFixed(2));
+            }
+          });
+        }
+
+        if (Array.isArray(ptRes) && ptRes.length > 0 && ptRes[0].targetConsensus) {
+          newState.wallStTarget = Number(ptRes[0].targetConsensus);
+          newState.multiplesTarget = Number(ptRes[0].targetConsensus);
+        }
+
+        state = newState;
+        persistActive();
         renderAll();
-        showToast(`Loaded ${display} from FMP`);
+        showToast(`Loaded ${displaySymbol} historical & live data`);
         return;
       }
     } catch (err) {
-      console.error('FMP error:', err);
+      console.warn('FMP fetch failed, falling back:', err);
     }
   }
 
-  // Fallback: Yahoo Finance public chart endpoint via CORS proxy
+  // Fallback: Yahoo Finance via public CORS proxy + Live USD/CAD FX
   try {
-    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${apiSymbol}?interval=1d&range=5d`)}`;
-    const res = await fetch(proxyUrl).then((r) => r.json());
-    const parsed = JSON.parse(res.contents);
+    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(apiSymbol)}?interval=1d&range=5d`;
+    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`;
+    const res = await fetch(proxyUrl);
+    const wrapped = await res.json();
+    const parsed = JSON.parse(wrapped.contents);
     const meta = parsed?.chart?.result?.[0]?.meta;
+
     if (meta && meta.regularMarketPrice) {
-      stock.symbol = display;
-      stock.currency = meta.currency || currency;
-      stock.price = Number(meta.regularMarketPrice);
+      state.symbol = displaySymbol;
+      state.currency = meta.currency || (isCanadian ? 'CAD' : 'USD');
+      state.fxRate = fx;
+      state.price = Number(meta.regularMarketPrice);
+      persistActive();
       renderAll();
-      showToast(`Updated live price for ${display} (add FMP key in Settings for 5-yr history)`);
+      showToast(`Updated ${displaySymbol} price ($${state.price.toFixed(2)}). Add FMP key in Settings for 5yr history.`);
       return;
     }
   } catch (err) {
-    console.error('Fallback fetch error:', err);
+    console.warn('Fallback fetch error:', err);
   }
 
-  stock.symbol = display;
-  stock.currency = currency;
+  state.symbol = displaySymbol;
+  state.currency = isCanadian ? 'CAD' : 'USD';
+  state.fxRate = fx;
+  persistActive();
   renderAll();
-  showToast(`Switched to ${display} (USD/CAD: ${stock.usdCad.toFixed(4)})`);
+  showToast(`Switched to ${displaySymbol} (FX ${fx.toFixed(4)}). Enter numbers or add FMP API key in Settings.`);
 }
 
-// --- Watchlist & Persistence ---
-function loadState() {
-  try {
-    const rawList = localStorage.getItem(STORAGE_WATCHLIST);
-    watchlist = rawList ? JSON.parse(rawList) : [clone(DEFAULT_AQN)];
-    const rawActive = localStorage.getItem(STORAGE_ACTIVE);
-    if (rawActive) {
-      stock = JSON.parse(rawActive);
-    } else if (watchlist.length > 0) {
-      stock = clone(watchlist[0]);
-    }
-  } catch {
-    watchlist = [clone(DEFAULT_AQN)];
-    stock = clone(DEFAULT_AQN);
+// --- Event Wiring ---
+function setupListeners() {
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      btn.classList.add('active');
+      const target = document.getElementById(`tab-${btn.dataset.tab}`);
+      if (target) target.classList.remove('hidden');
+    });
+  });
+
+  // Hero price input
+  const heroPriceInput = document.getElementById('hero-price-input');
+  if (heroPriceInput) {
+    heroPriceInput.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (!isNaN(val) && val >= 0) {
+        state.price = val;
+        persistActive();
+        renderAll();
+      }
+    });
   }
-}
 
-function saveCurrentToWatchlist() {
-  const idx = watchlist.findIndex((s) => s.symbol.toUpperCase() === stock.symbol.toUpperCase());
-  if (idx >= 0) {
-    watchlist[idx] = clone(stock);
-  } else {
-    watchlist.push(clone(stock));
-  }
-  localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(watchlist));
-  localStorage.setItem(STORAGE_ACTIVE, JSON.stringify(stock));
-  showToast(`Saved ${stock.symbol} to Watchlist`);
-}
+  // Search Modal
+  const searchModal = document.getElementById('search-modal');
+  const tickerInput = document.getElementById('ticker-search-input');
 
-function renderWatchlistModal() {
-  const listEl = document.getElementById('watchlist-items');
-  if (!listEl) return;
-  listEl.innerHTML = '';
-
-  watchlist.forEach((item, idx) => {
-    const row = document.createElement('div');
-    row.className = 'watch-row';
-    row.innerHTML = `
-      <div>
-        <div class="watch-sym">${item.symbol}</div>
-        <div class="watch-sub">${fmtPrice(item.price)} ${item.currency || ''}</div>
-      </div>
-      <button type="button" class="btn-outline" style="color:#fca5a5;border-color:rgba(239,68,68,0.35);">Remove</button>
-    `;
-    row.querySelector('div').addEventListener('click', () => {
-      stock = clone(item);
-      localStorage.setItem(STORAGE_ACTIVE, JSON.stringify(stock));
-      document.getElementById('watchlist-modal').classList.add('hidden');
-      renderAll();
-      showToast(`Loaded ${stock.symbol}`);
-    });
-    row.querySelector('button').addEventListener('click', (e) => {
-      e.stopPropagation();
-      watchlist.splice(idx, 1);
-      localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(watchlist));
-      renderWatchlistModal();
-    });
-    listEl.appendChild(row);
+  document.getElementById('open-search-btn')?.addEventListener('click', () => {
+    if (tickerInput) tickerInput.value = state.symbol;
+    searchModal?.classList.remove('hidden');
+    tickerInput?.focus();
+    tickerInput?.select();
   });
-}
 
-// --- Event Listeners ---
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    activeTab = btn.dataset.tab;
-    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-    document.querySelectorAll('.tab-panel').forEach((panel) => {
-      panel.classList.toggle('hidden', panel.id !== `tab-${activeTab}`);
-    });
+  document.getElementById('close-search-btn')?.addEventListener('click', () => {
+    searchModal?.classList.add('hidden');
   });
-});
 
-const priceInputEl = document.getElementById('price-input');
-if (priceInputEl) {
-  priceInputEl.addEventListener('input', (e) => {
-    stock.price = parseFloat(e.target.value) || 0;
-    renderAll();
-  });
-}
-
-const openSearchBtn = document.getElementById('open-search-btn');
-const searchDrawer = document.getElementById('search-drawer');
-const tickerInput = document.getElementById('ticker-input');
-if (openSearchBtn && searchDrawer) {
-  openSearchBtn.addEventListener('click', () => {
-    searchDrawer.classList.toggle('hidden');
-    if (!searchDrawer.classList.contains('hidden') && tickerInput) {
-      tickerInput.focus();
+  document.getElementById('run-fetch-btn')?.addEventListener('click', () => {
+    const val = tickerInput?.value.trim();
+    if (val) {
+      searchModal?.classList.add('hidden');
+      fetchStockFromWeb(val);
     }
   });
-}
 
-const fetchBtn = document.getElementById('fetch-ticker-btn');
-if (fetchBtn && tickerInput) {
-  fetchBtn.addEventListener('click', () => {
-    fetchTickerData(tickerInput.value);
-    searchDrawer.classList.add('hidden');
-  });
-  tickerInput.addEventListener('keydown', (e) => {
+  tickerInput?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      fetchBtn.click();
+      document.getElementById('run-fetch-btn')?.click();
     }
   });
-}
 
-const saveWatchBtn = document.getElementById('save-watchlist-btn');
-if (saveWatchBtn) saveWatchBtn.addEventListener('click', saveCurrentToWatchlist);
+  // Watchlist Modal
+  const watchlistModal = document.getElementById('watchlist-modal');
+  const renderWatchlistItems = () => {
+    const listEl = document.getElementById('watchlist-items');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    watchlist.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'wl-item';
+      row.innerHTML = `
+        <div class="wl-item-main">
+          <div class="wl-sym">${item.symbol}</div>
+          <div class="wl-meta">${fmtMoney(item.price)} ${item.currency}</div>
+        </div>
+        <button type="button" class="icon-pill-btn danger-btn" data-del="${idx}">Delete</button>
+      `;
+      row.querySelector('.wl-item-main').addEventListener('click', () => {
+        state = clone(item);
+        persistActive();
+        renderAll();
+        watchlistModal?.classList.add('hidden');
+        showToast(`Loaded ${item.symbol}`);
+      });
+      row.querySelector('[data-del]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        watchlist.splice(idx, 1);
+        localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(watchlist));
+        renderWatchlistItems();
+      });
+      listEl.appendChild(row);
+    });
+  };
 
-const openWatchBtn = document.getElementById('open-watchlist-btn');
-const watchModal = document.getElementById('watchlist-modal');
-if (openWatchBtn && watchModal) {
-  openWatchBtn.addEventListener('click', () => {
-    renderWatchlistModal();
-    watchModal.classList.remove('hidden');
+  document.getElementById('open-watchlist-btn')?.addEventListener('click', () => {
+    renderWatchlistItems();
+    watchlistModal?.classList.remove('hidden');
   });
-}
-const closeWatchBtn = document.getElementById('close-watchlist-btn');
-if (closeWatchBtn && watchModal) {
-  closeWatchBtn.addEventListener('click', () => watchModal.classList.add('hidden'));
-}
 
-const openSettingsBtn = document.getElementById('open-settings-btn');
-const settingsModal = document.getElementById('settings-modal');
-const fmpKeyInput = document.getElementById('fmp-key-input');
-if (openSettingsBtn && settingsModal) {
-  openSettingsBtn.addEventListener('click', () => {
-    if (fmpKeyInput) fmpKeyInput.value = localStorage.getItem(STORAGE_FMP_KEY) || '';
-    settingsModal.classList.remove('hidden');
+  document.getElementById('close-watchlist-btn')?.addEventListener('click', () => {
+    watchlistModal?.classList.add('hidden');
   });
-}
-const closeSettingsBtn = document.getElementById('close-settings-btn');
-if (closeSettingsBtn && settingsModal) {
-  closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
-}
-const saveSettingsBtn = document.getElementById('save-settings-btn');
-if (saveSettingsBtn && fmpKeyInput && settingsModal) {
-  saveSettingsBtn.addEventListener('click', () => {
-    localStorage.setItem(STORAGE_FMP_KEY, fmpKeyInput.value.trim());
-    settingsModal.classList.add('hidden');
-    showToast('API Key saved');
-  });
-}
 
-const resetPresetBtn = document.getElementById('reset-preset-btn');
-if (resetPresetBtn) {
-  resetPresetBtn.addEventListener('click', () => {
-    stock = clone(DEFAULT_AQN);
+  document.getElementById('save-current-stock-btn')?.addEventListener('click', () => {
+    saveToWatchlist();
+    renderWatchlistItems();
+  });
+
+  // Settings Modal
+  const settingsModal = document.getElementById('settings-modal');
+  const fmpInput = document.getElementById('fmp-api-key-input');
+
+  document.getElementById('open-settings-btn')?.addEventListener('click', () => {
+    if (fmpInput) fmpInput.value = localStorage.getItem(STORAGE_API_KEY) || '';
+    settingsModal?.classList.remove('hidden');
+  });
+
+  document.getElementById('close-settings-btn')?.addEventListener('click', () => {
+    settingsModal?.classList.add('hidden');
+  });
+
+  document.getElementById('save-api-key-btn')?.addEventListener('click', () => {
+    if (fmpInput) {
+      localStorage.setItem(STORAGE_API_KEY, fmpInput.value.trim());
+      showToast('Saved FMP API Key');
+    }
+  });
+
+  document.getElementById('reset-aqn-btn')?.addEventListener('click', () => {
+    state = clone(DEFAULT_AQN);
+    persistActive();
     renderAll();
-    settingsModal.classList.add('hidden');
-    showToast('Reset to TSE:AQN preset');
+    settingsModal?.classList.add('hidden');
+    showToast('Reset to TSE:AQN Preset');
   });
-}
 
-const exportJsonBtn = document.getElementById('export-json-btn');
-if (exportJsonBtn) {
-  exportJsonBtn.addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ watchlist, active: stock }, null, 2)], { type: 'application/json' });
+  document.getElementById('export-json-btn')?.addEventListener('click', () => {
+    const payload = { app: 'BlueWaveValuation', version: 4, exportedAt: new Date().toISOString(), watchlist };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `bluewave-valuation-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast('Backup exported');
+    showToast('Exported Watchlist JSON');
   });
-}
 
-const importJsonBtn = document.getElementById('import-json-btn');
-const importJsonFile = document.getElementById('import-json-file');
-if (importJsonBtn && importJsonFile) {
-  importJsonBtn.addEventListener('click', () => importJsonFile.click());
-  importJsonFile.addEventListener('change', async (e) => {
+  const importInput = document.getElementById('import-json-input');
+  document.getElementById('import-json-btn')?.addEventListener('click', () => {
+    if (importInput) {
+      importInput.value = '';
+      importInput.click();
+    }
+  });
+
+  importInput?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (Array.isArray(parsed.watchlist)) watchlist = parsed.watchlist;
-      if (parsed.active) stock = parsed.active;
-      localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(watchlist));
-      localStorage.setItem(STORAGE_ACTIVE, JSON.stringify(stock));
-      renderAll();
-      settingsModal.classList.add('hidden');
-      showToast('Backup restored');
+      const list = Array.isArray(parsed) ? parsed : parsed.watchlist;
+      if (Array.isArray(list) && list.length > 0) {
+        watchlist = list;
+        localStorage.setItem(STORAGE_WATCHLIST, JSON.stringify(watchlist));
+        state = clone(watchlist[0]);
+        persistActive();
+        renderAll();
+        settingsModal?.classList.add('hidden');
+        showToast(`Imported ${watchlist.length} stocks`);
+      }
     } catch {
-      showToast('Invalid backup file');
+      showToast('Invalid JSON backup file');
     }
+  });
+
+  // Fundamental Inputs
+  const bindNum = (id, field) => {
+    document.getElementById(id)?.addEventListener('change', (e) => {
+      state[field] = Number(e.target.value) || 0;
+      persistActive();
+      renderAll();
+    });
+  };
+
+  document.getElementById('fund-currency')?.addEventListener('change', (e) => {
+    state.currency = e.target.value;
+    persistActive();
+    renderAll();
+  });
+
+  bindNum('fund-fx', 'fxRate');
+  bindNum('fund-eps', 'eps');
+  bindNum('fund-rev', 'revenuePerShare');
+  bindNum('fund-ebitda', 'ebitda');
+  bindNum('fund-netdebt', 'netDebt');
+  bindNum('fund-shares', 'shares');
+  bindNum('fund-fcf', 'fcfPerShare');
+  bindNum('fund-cf', 'cashFlowPerShare');
+  bindNum('fund-div', 'dividendPerShare');
+  bindNum('bench-dcf', 'alphaspreadDcf');
+  bindNum('bench-wallst', 'wallStTarget');
+  bindNum('bench-mult', 'multiplesTarget');
+
+  document.getElementById('refresh-fx-btn')?.addEventListener('click', async () => {
+    const fx = await fetchLiveFxRate();
+    state.fxRate = fx;
+    persistActive();
+    renderAll();
+    showToast(`Live USD/CAD: ${fx.toFixed(4)}`);
   });
 }
 
@@ -884,5 +986,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-loadState();
+loadStorage();
+setupListeners();
 renderAll();

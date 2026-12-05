@@ -1,11 +1,9 @@
-const CACHE_NAME = 'bluewave-valuation-v3';
+const CACHE_NAME = 'bluewave-valuation-v4';
 const ASSETS = [
   './',
   './index.html',
-  './style.css',
-  './style.css?v=3',
-  './app.js',
-  './app.js?v=3',
+  './style.css?v=4',
+  './app.js?v=4',
   './manifest.json'
 ];
 
@@ -20,7 +18,7 @@ self.addEventListener('install', (event) => {
             await cache.put(url, res);
           }
         } catch (err) {
-          // Ignore optional cache misses during install
+          // Ignore individual fetch errors during install
         }
       }
     })
@@ -46,7 +44,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Let live financial APIs (FMP, Yahoo Finance, Frankfurter FX) pass directly to network
+  // Allow external stock quote & FX API calls to hit the network directly
   if (url.origin !== self.location.origin) {
     return;
   }
@@ -76,7 +74,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+    caches.match(event.request, { ignoreSearch: false }).then((cached) => {
       if (cached) return cached;
 
       return fetch(event.request).then((networkRes) => {
