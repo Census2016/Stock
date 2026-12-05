@@ -1,21 +1,26 @@
-const CACHE_NAME = 'bluewave-valuation-v2';
-const RELATIVE_ASSETS = [
+const CACHE_NAME = 'bluewave-valuation-v3';
+const ASSETS = [
   './',
   './index.html',
   './style.css',
+  './style.css?v=3',
   './app.js',
+  './app.js?v=3',
   './manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const urls = RELATIVE_ASSETS.map((path) => new URL(path, self.location).href);
-      for (const url of urls) {
-        const req = new Request(url, { cache: 'reload' });
-        const res = await fetch(req);
-        if (res.ok) {
-          await cache.put(url, res);
+      for (const path of ASSETS) {
+        try {
+          const url = new URL(path, self.location).href;
+          const res = await fetch(new Request(url, { cache: 'reload' }));
+          if (res && res.ok) {
+            await cache.put(url, res);
+          }
+        } catch (err) {
+          // Ignore optional cache misses during install
         }
       }
     })
@@ -41,12 +46,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Allow external financial APIs (FMP, Yahoo Finance, Frankfurter FX) to go directly to the network
+  // Let live financial APIs (FMP, Yahoo Finance, Frankfurter FX) pass directly to network
   if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Always serve cached index.html for offline navigation requests
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
