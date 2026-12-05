@@ -9,26 +9,26 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>BlueWave Valuation</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Utility Bar -->
-    <header class="brand-bar">
-      <div class="brand-left">
-        <span class="brand-logo"></span>
+    <header class="top-utility">
+      <div class="brand-row">
+        <span class="brand-dot"></span>
         <span class="brand-name">BlueWave Valuation</span>
       </div>
-      <div class="brand-actions">
-        <button type="button" id="open-search-btn" class="icon-pill-btn" title="Search Ticker" aria-label="Search Ticker">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <div class="utility-actions">
+        <button type="button" id="open-search-btn" class="util-btn icon-only" title="Search Ticker" aria-label="Search Ticker">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
         </button>
-        <button type="button" id="open-watchlist-btn" class="icon-pill-btn">Watchlist</button>
-        <button type="button" id="open-settings-btn" class="icon-pill-btn" title="Settings & API Key" aria-label="Settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" id="open-watchlist-btn" class="util-btn">Watchlist</button>
+        <button type="button" id="open-settings-btn" class="util-btn icon-only" title="Settings & API Key" aria-label="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
@@ -36,12 +36,12 @@
       </div>
     </header>
 
-    <!-- Collapsible Ticker Search Drawer -->
+    <!-- Collapsible Ticker Lookup Drawer -->
     <div id="ticker-drawer" class="ticker-drawer hidden">
       <div class="ticker-input-row">
-        <input type="text" id="ticker-input" class="field-input" placeholder="e.g. TSE:AQN or AAPL" autocapitalize="characters" />
-        <button type="button" id="fetch-stock-btn" class="btn-primary">Fetch</button>
-        <button type="button" id="save-stock-btn" class="btn-secondary">Save</button>
+        <input type="text" id="ticker-input" class="ticker-field" placeholder="e.g. TSE:AQN or AAPL" autocapitalize="characters" />
+        <button type="button" id="fetch-stock-btn" class="btn-fetch">Fetch</button>
+        <button type="button" id="save-stock-btn" class="btn-save-inline">Save</button>
       </div>
       <div class="fx-inline-row">
         <span>USD/CAD: <strong id="fx-rate-display">1.4241</strong></span>
@@ -52,16 +52,16 @@
     <!-- Hero Two-Column Header -->
     <section class="hero-header">
       <div class="hero-left">
-        <h1 id="hero-symbol-display" class="ticker-title">TSE: AQN</h1>
-        <div id="hero-sub-stats" class="hero-ratios">P/E 15.75 • Fwd 14.12 • PEG 1.37</div>
+        <h1 id="display-ticker" class="hero-ticker">TSE: AQN</h1>
+        <div id="hero-ratios" class="hero-sub">P/E 15.75 • Fwd 14.12 • PEG 1.37</div>
       </div>
       <div class="hero-right">
-        <div class="price-edit-row">
-          <span class="currency-prefix">$</span>
-          <input type="number" id="hero-price-input" class="hero-price-input" step="0.01" value="8.19" aria-label="Current Stock Price" />
-          <span id="hero-currency-code" class="currency-code">CAD</span>
+        <div class="hero-price-line">
+          <span class="currency-sym">$</span>
+          <input type="number" id="current-price-input" class="hero-price-input" step="0.01" value="8.19" aria-label="Current Stock Price" />
+          <span id="display-currency" class="hero-currency">CAD</span>
         </div>
-        <div id="hero-upside-badge" class="upside-pill">+13.95% Upside</div>
+        <div id="hero-upside-pill" class="upside-pill positive">+13.95% Upside</div>
       </div>
     </section>
 
@@ -69,86 +69,72 @@
     <section class="acq-card" aria-label="Acquisition and Execution">
       <div class="acq-card-top">
         <h2 class="acq-title">Acquisition &amp; Execution</h2>
-        <span id="acq-fx-badge" class="fx-badge">USD/CAD 1.4241</span>
+        <span id="acq-fx-badge" class="acq-fx-badge">USD/CAD 1.4241</span>
       </div>
 
-      <div class="gauge-block">
-        <!-- Labels Above Ruler Track -->
-        <div class="gauge-top-labels">
-          <div id="gauge-top-current" class="gauge-label-item" style="left: 58%;">
-            <div class="g-lbl-title">Current</div>
-            <div id="gauge-current-val" class="g-lbl-val">$8.19</div>
+      <div class="gauge-stage">
+        <!-- Top Labels Above Track -->
+        <div class="gauge-labels-top">
+          <div id="lbl-current-wrap" class="g-label-box" style="left: 58%;">
+            <span class="g-label-title">Current</span>
+            <span id="lbl-current-val" class="g-label-val">$8.19</span>
           </div>
-          <div id="gauge-top-intrinsic" class="gauge-label-item" style="left: 84%;">
-            <div class="g-lbl-title">Weighted<br/>Intrinsic Target</div>
-            <div id="gauge-intrinsic-val" class="g-lbl-val">$9.33</div>
+          <div id="lbl-intrinsic-wrap" class="g-label-box" style="left: 84%;">
+            <span class="g-label-title">Weighted<br/>Intrinsic Target</span>
+            <span id="lbl-intrinsic-val" class="g-label-val">$9.33</span>
           </div>
         </div>
 
         <!-- Horizontal Ruler Track & Glowing Markers -->
-        <div class="gauge-track-wrap">
-          <div id="gauge-track" class="gauge-track">
-            <div id="gauge-ruler" class="gauge-ticks"></div>
-            <div id="marker-floor" class="g-marker floor" style="left: 16%;" title="Floor Target"></div>
-            <div id="marker-buy" class="g-marker buy" style="left: 48%;" title="Buy Limit"></div>
-            <div id="marker-current" class="g-marker current" style="left: 58%;" title="Current Price"></div>
-            <div id="marker-intrinsic" class="g-marker intrinsic" style="left: 84%;" title="Weighted Intrinsic Target"></div>
-          </div>
+        <div id="gauge-track" class="gauge-track">
+          <div class="gauge-ticks"></div>
+          <div class="gauge-bar-gradient"></div>
+          <div id="marker-floor" class="gauge-marker marker-floor" style="left: 16%;" title="Floor Target"></div>
+          <div id="marker-buy" class="gauge-marker marker-buy" style="left: 48%;" title="Buy Limit"></div>
+          <div id="marker-current" class="gauge-marker marker-current" style="left: 58%;" title="Current Price"></div>
+          <div id="marker-intrinsic" class="gauge-marker marker-intrinsic" style="left: 84%;" title="Weighted Intrinsic Target"></div>
         </div>
 
-        <!-- Labels Below Ruler Track -->
-        <div class="gauge-bottom-labels">
-          <div id="gauge-bot-floor" class="gauge-label-item" style="left: 16%;">
-            <div class="g-lbl-title">Floor Target</div>
-            <div id="gauge-floor-val" class="g-lbl-val">$6.60</div>
+        <!-- Bottom Labels Below Track -->
+        <div class="gauge-labels-bottom">
+          <div id="lbl-floor-wrap" class="g-label-box" style="left: 16%;">
+            <span class="g-label-title">Floor Target</span>
+            <span id="lbl-floor-val" class="g-label-val">$6.60</span>
           </div>
-          <div id="gauge-bot-buy" class="gauge-label-item" style="left: 48%;">
-            <div class="g-lbl-title">Buy Limit</div>
-            <div id="gauge-buy-val" class="g-lbl-val">$7.93</div>
+          <div id="lbl-buy-wrap" class="g-label-box" style="left: 48%;">
+            <span class="g-label-title">Buy Limit</span>
+            <span id="lbl-buy-val" class="g-label-val">$7.93</span>
           </div>
         </div>
       </div>
 
-      <div id="gauge-downside-text" class="downside-caption">-19.37% Downside</div>
+      <div id="acq-downside-line" class="acq-downside">-19.37% Downside</div>
     </section>
 
     <!-- Underline Navigation Tabs -->
-    <nav class="tab-bar" role="tablist">
-      <button type="button" class="tab-btn" data-tab="summary" role="tab">Summary</button>
-      <button type="button" class="tab-btn active" data-tab="multiples" role="tab">Multiples &amp; Weights</button>
-      <button type="button" class="tab-btn" data-tab="forecasts" role="tab">Forecasts</button>
-      <button type="button" class="tab-btn" data-tab="fundamentals" role="tab">Fundamentals</button>
+    <nav class="tab-nav" role="tablist">
+      <button type="button" class="tab-item" data-tab="summary" role="tab">Summary</button>
+      <button type="button" class="tab-item active" data-tab="multiples" role="tab">Multiples &amp; Weights</button>
+      <button type="button" class="tab-item" data-tab="forecasts" role="tab">Forecasts</button>
+      <button type="button" class="tab-item" data-tab="fundamentals" role="tab">Fundamentals</button>
     </nav>
 
-    <!-- TAB 1: MULTIPLES & WEIGHTS -->
+    <!-- TAB 1: MULTIPLES & WEIGHTS (Default Active to Match Mockup) -->
     <main id="tab-multiples" class="tab-panel active">
-      <div id="weight-cards-grid" class="weights-grid"></div>
+      <div id="weight-cards-grid" class="weight-grid"></div>
 
-      <div id="total-weight-box" class="total-weight-box">
-        Total Weight: <strong id="total-weight-text">100%</strong>
+      <div id="total-weight-banner" class="total-weight-box">
+        Total Weight: <strong id="total-weight-val">100%</strong>
       </div>
 
       <div class="section-card">
-        <div class="section-header">
-          <h3 class="section-title">Historical Multiples &amp; Floor Matrix</h3>
-          <span class="section-sub">2019–2026</span>
+        <div class="section-head">
+          <h3>Historical Multiples &amp; Floor Matrix</h3>
+          <span class="muted-note">2019–2026</span>
         </div>
-        <p class="section-sub mb-10">Tap any historical year, floor multiple, or weight below. Medians &amp; targets recalculate automatically.</p>
+        <p class="section-desc">Tap any historical year, floor multiple, or weight below. Medians &amp; targets recalculate automatically.</p>
         <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Year</th>
-                <th>EV/EBITDA</th>
-                <th>P/E</th>
-                <th>P/CF</th>
-                <th>EV/Sales</th>
-                <th>P/S</th>
-                <th>Book/Sh</th>
-              </tr>
-            </thead>
-            <tbody id="multiples-tbody"></tbody>
-          </table>
+          <table class="matrix-table" id="multiples-matrix-table"></table>
         </div>
       </div>
     </main>
@@ -156,78 +142,43 @@
     <!-- TAB 2: SUMMARY -->
     <main id="tab-summary" class="tab-panel hidden">
       <div class="section-card">
-        <div class="section-header">
-          <h3 class="section-title">Acquisition &amp; Execution Summary</h3>
+        <div class="section-head">
+          <h3>Acquisition &amp; Execution Summary</h3>
         </div>
-        <div class="kv-grid">
-          <div class="kv-item">
-            <div class="kv-label">Weighted Intrinsic Value</div>
-            <div id="sum-intrinsic" class="kv-val">$9.33</div>
-          </div>
-          <div class="kv-item">
-            <div class="kv-label">Weighted Floor Target</div>
-            <div id="sum-floor" class="kv-val">$6.60</div>
-          </div>
-          <div class="kv-item">
-            <div class="kv-label">Buy Limit</div>
-            <div id="sum-buy" class="kv-val">$7.93</div>
-          </div>
-          <div class="kv-item">
-            <div class="kv-label">Fwd EPS &amp; P/E Target</div>
-            <div id="sum-fwd" class="kv-val">$7.69 (-6.10%)</div>
-          </div>
-          <div class="kv-item">
-            <div class="kv-label">Free Cash Flow Yield</div>
-            <div id="sum-fcf-yield" class="kv-val">4.27%</div>
-          </div>
-          <div class="kv-item">
-            <div class="kv-label">Dividend Yield</div>
-            <div id="sum-div-yield" class="kv-val">4.44%</div>
-          </div>
-        </div>
+        <div id="summary-kv-list" class="kv-list"></div>
       </div>
 
       <div class="section-card">
-        <div class="section-header">
-          <h3 class="section-title">Historic P/E Scenario Matrix</h3>
-          <span class="section-sub">2027 &amp; 2029</span>
+        <div class="section-head">
+          <h3>Historic P/E Scenario Matrix</h3>
+          <span class="muted-note">2027 &amp; 2029</span>
         </div>
         <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Scenario</th>
-                <th>Est P/E</th>
-                <th>2027 Target</th>
-                <th>2029 Target</th>
-              </tr>
-            </thead>
-            <tbody id="pe-scenarios-tbody"></tbody>
-          </table>
+          <table class="matrix-table" id="pe-scenarios-table"></table>
         </div>
       </div>
 
       <div class="section-card">
-        <div class="section-header">
-          <h3 class="section-title">External Benchmarks</h3>
-          <span class="section-sub">Editable</span>
+        <div class="section-head">
+          <h3>External Benchmarks</h3>
+          <span class="muted-note">Editable</span>
         </div>
-        <div class="fund-grid">
+        <div class="form-grid-2">
           <label class="field-box">
-            <span class="field-label">DCF Value (5yr)</span>
-            <input type="number" step="0.01" id="bench-dcf" class="field-input" />
+            <span>DCF Value (5yr)</span>
+            <input type="number" step="0.01" id="bench-dcf" />
           </label>
           <label class="field-box">
-            <span class="field-label">Wall St Target (12m)</span>
-            <input type="number" step="0.01" id="bench-wallst" class="field-input" />
+            <span>Wall St Target (12m)</span>
+            <input type="number" step="0.01" id="bench-wallst" />
           </label>
           <label class="field-box">
-            <span class="field-label">Multiples Value (12m)</span>
-            <input type="number" step="0.01" id="bench-mult" class="field-input" />
+            <span>Multiples Value (12m)</span>
+            <input type="number" step="0.01" id="bench-mult" />
           </label>
           <label class="field-box">
-            <span class="field-label">Buy Discount %</span>
-            <input type="number" step="1" id="buy-discount-input" class="field-input" value="15" />
+            <span>Buy Discount %</span>
+            <input type="number" step="1" id="buy-discount-input" value="15" />
           </label>
         </div>
       </div>
@@ -236,42 +187,22 @@
     <!-- TAB 3: FORECASTS -->
     <main id="tab-forecasts" class="tab-panel hidden">
       <div class="section-card">
-        <div class="section-header">
-          <h3 class="section-title">Forward EPS &amp; Implied Price</h3>
-          <span class="section-sub">2026–2029</span>
+        <div class="section-head">
+          <h3>Forward EPS &amp; Implied Price</h3>
+          <span class="muted-note">2026–2029</span>
         </div>
         <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Year</th>
-                <th>EPS</th>
-                <th>YoY %</th>
-                <th>Implied $</th>
-                <th>Total %</th>
-              </tr>
-            </thead>
-            <tbody id="eps-forecast-tbody"></tbody>
-          </table>
+          <table class="matrix-table" id="eps-forecast-table"></table>
         </div>
       </div>
 
       <div class="section-card">
-        <div class="section-header">
-          <h3 class="section-title">Forward Revenue Growth</h3>
-          <span class="section-sub">2026–2029</span>
+        <div class="section-head">
+          <h3>Forward Revenue Growth</h3>
+          <span class="muted-note">2026–2029</span>
         </div>
         <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Year</th>
-                <th>Rev / Sh</th>
-                <th>YoY Growth %</th>
-              </tr>
-            </thead>
-            <tbody id="rev-forecast-tbody"></tbody>
-          </table>
+          <table class="matrix-table" id="rev-forecast-table"></table>
         </div>
       </div>
     </main>
@@ -279,111 +210,108 @@
     <!-- TAB 4: FUNDAMENTALS & FX -->
     <main id="tab-fundamentals" class="tab-panel hidden">
       <div class="section-card">
-        <div class="section-header">
-          <h3 class="section-title">Core Fundamentals &amp; Currency</h3>
+        <div class="section-head">
+          <h3>Core Fundamentals &amp; Currency</h3>
         </div>
-        <div class="fund-grid">
+        <div class="form-grid-2">
           <label class="field-box">
-            <span class="field-label">Trading Currency</span>
-            <select id="fund-currency" class="field-input">
+            <span>Trading Currency</span>
+            <select id="fund-trade-curr">
               <option value="CAD">CAD (TSX)</option>
               <option value="USD">USD (US)</option>
             </select>
           </label>
           <label class="field-box">
-            <span class="field-label">USD/CAD Rate</span>
-            <input type="number" step="0.0001" id="fund-fx" class="field-input" />
+            <span>Reporting Currency</span>
+            <select id="fund-rep-curr">
+              <option value="USD">USD</option>
+              <option value="CAD">CAD</option>
+            </select>
           </label>
           <label class="field-box">
-            <span class="field-label">Current EPS</span>
-            <input type="number" step="0.01" id="fund-eps" class="field-input" />
+            <span>USD/CAD Rate</span>
+            <input type="number" step="0.0001" id="fund-fx" />
           </label>
           <label class="field-box">
-            <span class="field-label">Current Revenue / Sh</span>
-            <input type="number" step="0.01" id="fund-rev" class="field-input" />
+            <span>Current EPS</span>
+            <input type="number" step="0.01" id="fund-eps" />
           </label>
           <label class="field-box">
-            <span class="field-label">EBITDA (Total)</span>
-            <input type="number" step="1000000" id="fund-ebitda" class="field-input" />
+            <span>Current Revenue / Sh</span>
+            <input type="number" step="0.01" id="fund-rev" />
           </label>
           <label class="field-box">
-            <span class="field-label">Net Debt (Total)</span>
-            <input type="number" step="1000000" id="fund-netdebt" class="field-input" />
+            <span>EBITDA (Total)</span>
+            <input type="number" step="1000000" id="fund-ebitda" />
           </label>
           <label class="field-box">
-            <span class="field-label">Shares Outstanding</span>
-            <input type="number" step="1000" id="fund-shares" class="field-input" />
+            <span>Net Debt (Total)</span>
+            <input type="number" step="1000000" id="fund-netdebt" />
           </label>
           <label class="field-box">
-            <span class="field-label">Cash Flow / Share</span>
-            <input type="number" step="0.01" id="fund-cf" class="field-input" />
+            <span>Shares Outstanding</span>
+            <input type="number" step="1000" id="fund-shares" />
           </label>
           <label class="field-box">
-            <span class="field-label">Fwd FCF / Share</span>
-            <input type="number" step="0.01" id="fund-fcf" class="field-input" />
+            <span>Cash Flow / Share</span>
+            <input type="number" step="0.01" id="fund-cf" />
           </label>
           <label class="field-box">
-            <span class="field-label">Dividend / Share</span>
-            <input type="number" step="0.001" id="fund-div" class="field-input" />
+            <span>Fwd FCF / Share</span>
+            <input type="number" step="0.01" id="fund-fcf" />
           </label>
           <label class="field-box">
-            <span class="field-label">Book Value / Share</span>
-            <input type="number" step="0.01" id="fund-book" class="field-input" />
+            <span>Dividend / Share</span>
+            <input type="number" step="0.001" id="fund-div" />
+          </label>
+          <label class="field-box">
+            <span>Book Value / Share</span>
+            <input type="number" step="0.01" id="fund-book" />
           </label>
         </div>
-        <div class="kv-grid mt-12">
-          <div class="kv-item">
-            <div class="kv-label">Market Cap</div>
-            <div id="fund-mcap" class="kv-val">$6.31B</div>
-          </div>
-          <div class="kv-item">
-            <div class="kv-label">Implied Enterprise Value</div>
-            <div id="fund-ev" class="kv-val">$15.65B</div>
-          </div>
-        </div>
+        <div id="derived-fundamentals-list" class="kv-list mt-12"></div>
       </div>
     </main>
   </div>
 
   <!-- WATCHLIST MODAL -->
-  <div id="watchlist-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
+  <div id="watchlist-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
       <div class="modal-top">
-        <h3 class="modal-title">Saved Watchlist</h3>
-        <button type="button" id="close-watchlist-btn" class="icon-pill-btn">Close</button>
+        <h3>Saved Watchlist</h3>
+        <button type="button" id="close-watchlist-btn" class="util-btn">Close</button>
       </div>
       <div id="watchlist-items" class="watchlist-stack"></div>
       <div class="modal-footer-btns">
-        <button type="button" id="save-current-stock-btn" class="btn-primary">Save Current</button>
-        <button type="button" id="reset-aqn-btn" class="btn-secondary">Reset AQN</button>
-        <button type="button" id="export-json-btn" class="btn-secondary">Export</button>
-        <button type="button" id="import-json-btn" class="btn-secondary">Import</button>
+        <button type="button" id="reset-aqn-btn" class="util-btn">Reset TSE:AQN</button>
+        <button type="button" id="export-json-btn" class="util-btn">Export JSON</button>
+        <button type="button" id="import-json-btn" class="util-btn">Import JSON</button>
         <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
       </div>
     </div>
   </div>
 
   <!-- SETTINGS MODAL -->
-  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
       <div class="modal-top">
-        <h3 class="modal-title">Data &amp; API Settings</h3>
-        <button type="button" id="close-settings-btn" class="icon-pill-btn">Close</button>
+        <h3>Data &amp; API Settings</h3>
+        <button type="button" id="close-settings-btn" class="util-btn">Close</button>
       </div>
-      <p class="section-sub mb-10">Enter a free Financial Modeling Prep (FMP) API key to auto-fill 5 years of historical multiples, analyst EPS/Revenue forecasts, and fundamentals for any US or TSX ticker.</p>
-      <label class="field-box mb-12">
-        <span class="field-label">FMP API Key (Optional)</span>
-        <input type="text" id="fmp-api-key-input" class="field-input" placeholder="Paste your FMP API key..." />
+      <p class="section-desc">Enter a free Financial Modeling Prep (FMP) API key to auto-fill 5 years of historical multiples, analyst EPS/Revenue forecasts, and fundamentals for any US or TSX ticker.</p>
+      <label class="field-box">
+        <span>FMP API Key (Optional)</span>
+        <input type="text" id="fmp-key-input" placeholder="Paste your FMP API key..." />
       </label>
       <div class="modal-footer-btns">
-        <button type="button" id="save-api-key-btn" class="btn-primary">Save Key</button>
+        <button type="button" id="save-settings-btn" class="btn-fetch">Save Key</button>
       </div>
     </div>
   </div>
 
   <!-- TOAST -->
-  <div id="toast" class="toast hidden" role="status"></div>
+  <div id="toast" class="toast-msg hidden" role="status"></div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
