@@ -52,12 +52,29 @@ const DEFAULT_AQN = {
   }
 };
 
-function createBlankTemplate(symbol, currency, fxRate, price = 0) {
+const METRIC_META = [
+  { key: 'evEbitda', label: 'EV/EBITDA', short: 'EV/EBITDA' },
+  { key: 'pe',       label: 'P/E',       short: 'P/E' },
+  { key: 'pcf',      label: 'P/CashFlow',short: 'P/CF' },
+  { key: 'evSales',  label: 'EV/Sales',  short: 'EV/Sales' },
+  { key: 'ps',       label: 'P/S',       short: 'P/S' },
+  { key: 'bookSh',   label: 'Book/Share',short: 'Book/Sh' }
+];
+
+let state = JSON.parse(JSON.stringify(DEFAULT_AQN));
+let watchlist = [];
+let toastTimer = null;
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function createBlankTemplate(symbol, isCanadian, fxRate) {
   return {
     symbol,
-    currency,
-    price,
-    fxRate,
+    currency: isCanadian ? 'CAD' : 'USD',
+    price: 0,
+    fxRate: fxRate || 1.42405,
     eps: 0,
     revenuePerShare: 0,
     ebitda: 0,
@@ -86,39 +103,22 @@ function createBlankTemplate(symbol, currency, fxRate, price = 0) {
       bookSh:   [null, null, null, null, null, null, null, null]
     },
     floorMultiples: {
-      evEbitda: 10,
-      pe: 12,
+      evEbitda: 10.0,
+      pe: 12.0,
       ps: 1.5,
-      pcf: 8,
-      evSales: 2,
+      pcf: 6.0,
+      evSales: 2.5,
       bookSh: 1.0
     },
     weights: {
       evEbitda: 40,
-      pe: 20,
-      pcf: 30,
-      evSales: 5,
+      pe: 25,
+      pcf: 20,
+      evSales: 10,
       ps: 5,
       bookSh: 0
     }
   };
-}
-
-const METRIC_META = [
-  { key: 'evEbitda', label: 'EV/EBITDA', short: 'EV/EBITDA' },
-  { key: 'pe',       label: 'P/E',       short: 'P/E' },
-  { key: 'pcf',      label: 'P/CashFlow',short: 'P/CF' },
-  { key: 'evSales',  label: 'EV/Sales',  short: 'EV/Sales' },
-  { key: 'ps',       label: 'P/S',       short: 'P/S' },
-  { key: 'bookSh',   label: 'Book/Share',short: 'Book/Sh' }
-];
-
-let state = JSON.parse(JSON.stringify(DEFAULT_AQN));
-let watchlist = [];
-let toastTimer = null;
-
-function clone(obj) {
-  return JSON.parse(JSON.stringify(obj));
 }
 
 function showToast(msg) {
@@ -127,7 +127,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
 }
 
 function fmtMoney(v) {
@@ -217,11 +217,11 @@ function computeValuation() {
   const growth2027 = eps > 0 && eps2027 > 0 ? ((eps2027 - eps) / eps) * 100 : 0;
   const pegRatio = growth2027 > 0 ? currentPe / growth2027 : 0;
 
-  const currentPs = Number(state.multiples.ps[7]) || (rev > 0 ? price / rev : 0);
+  const currentPs = rev > 0 ? price / rev : (Number(state.multiples.ps[7]) || 0);
   const currentPcf = cf > 0 ? price / cf : (Number(state.multiples.pcf[7]) || 0);
-  const currentEvEbitda = Number(state.multiples.evEbitda[7]) || (ebitda > 0 ? impliedEv / (ebitda * fx) : 0);
-  const currentEvSales = Number(state.multiples.evSales[7]) || 0;
-  const currentBookSh = Number(state.multiples.bookSh[7]) || book;
+  const currentEvEbitda = ebitda > 0 && impliedEv > 0 ? impliedEv / (ebitda * fx) : (Number(state.multiples.evEbitda[7]) || 0);
+  const currentEvSales = rev > 0 && shares > 0 && impliedEv > 0 ? impliedEv / (rev * shares * fx) : (Number(state.multiples.evSales[7]) || 0);
+  const currentBookSh = book > 0 ? book : (Number(state.multiples.bookSh[7]) || 0);
 
   const fcfYield = price > 0 ? (fcf / price) * 100 : 0;
   const divYield = price > 0 ? (div / price) * 100 : 0;
@@ -502,7 +502,7 @@ function renderSummaryAndForecasts(v) {
   const epsTbody = document.getElementById('eps-forecast-tbody');
   if (epsTbody) {
     epsTbody.innerHTML = '';
-    const baseFwdPe = Number(state.forecasts.forwardPeBase) || v.forwardPe || v.currentPe || 14.79;
+    const baseFwdPe = Number(state.forecasts.forwardPeBase) || v.forwardPe || v.currentPe || 15;
     state.forecasts.years.forEach((yr, idx) => {
       const epsVal = Number(state.forecasts.eps[idx]) || 0;
       const prevEps = idx > 0 ? (Number(state.forecasts.eps[idx - 1]) || 0) : 0;
@@ -562,10 +562,10 @@ function renderSummaryAndForecasts(v) {
 
   const validPe = (state.multiples.pe || []).slice(0, 7).filter((x) => x !== null && x > 0).sort((a, b) => a - b);
   const consPe = validPe.length ? Math.min(...validPe) * 0.753 : 12.96;
-  const modPe = v.metricResults.pe ? v.metricResults.pe.median * 0.935 : 16.12;
+  const modPe = v.metricResults.pe && v.metricResults.pe.median > 0 ? v.metricResults.pe.median * 0.935 : (v.currentPe || 15);
   const bullPe = validPe.length ? Math.max(...validPe) * 1.098 : 23.61;
 
-  const eps27 = Number(state.forecasts.eps[1]) || (v.price > 0 ? v.price / 14.12 : 0);
+  const eps27 = Number(state.forecasts.eps[1]) || Number(state.eps) || 0;
   const eps29 = Number(state.forecasts.eps[3]) || eps27;
 
   const scenTbody = document.getElementById('pe-scenarios-tbody');
@@ -662,30 +662,49 @@ function renderAll() {
 
 // --- Live Ticker & FX Data Lookup ---
 function normalizeTicker(rawInput) {
-  let clean = rawInput.trim().toUpperCase();
+  let clean = rawInput.trim().toUpperCase().replace(/\s+/g, '');
   let isCanadian = false;
   let apiSymbol = clean;
+  let stooqSymbol = clean.toLowerCase();
 
   if (clean.startsWith('TSE:') || clean.startsWith('TSX:')) {
     const base = clean.split(':')[1];
     apiSymbol = `${base}.TO`;
+    stooqSymbol = `${base.toLowerCase()}.to`;
     isCanadian = true;
   } else if (clean.startsWith('CVE:') || clean.startsWith('TSXV:')) {
     const base = clean.split(':')[1];
     apiSymbol = `${base}.V`;
+    stooqSymbol = `${base.toLowerCase()}.v`;
     isCanadian = true;
   } else if (clean.endsWith('.TO') || clean.endsWith('.V')) {
     isCanadian = true;
     const base = clean.split('.')[0];
     clean = `TSE:${base}`;
+    stooqSymbol = apiSymbol.toLowerCase();
+  } else if (!clean.includes('.') && !clean.includes(':')) {
+    stooqSymbol = `${clean.toLowerCase()}.us`;
   }
 
-  return { displaySymbol: clean, apiSymbol, isCanadian };
+  return { displaySymbol: clean, apiSymbol, stooqSymbol, isCanadian };
+}
+
+async function fetchWithTimeout(url, ms = 7500) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(id);
+    return res;
+  } catch (err) {
+    clearTimeout(id);
+    throw err;
+  }
 }
 
 async function fetchLiveFxRate() {
   try {
-    const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=CAD');
+    const res = await fetchWithTimeout('https://api.frankfurter.app/latest?from=USD&to=CAD', 5000);
     const data = await res.json();
     if (data && data.rates && data.rates.CAD) {
       return Number(data.rates.CAD);
@@ -694,164 +713,123 @@ async function fetchLiveFxRate() {
   return state.fxRate || 1.42405;
 }
 
-async function fetchWithCorsFallback(targetUrl) {
+async function fetchProxiedJson(targetUrl) {
   const proxies = [
-    (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-    (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-    (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+    async (u) => {
+      const r = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`, 7000);
+      if (!r.ok) throw new Error('allorigins');
+      const w = await r.json();
+      return JSON.parse(w.contents);
+    },
+    async (u) => {
+      const r = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`, 7000);
+      if (!r.ok) throw new Error('codetabs');
+      return await r.json();
+    },
+    async (u) => {
+      const r = await fetchWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(u)}`, 7000);
+      if (!r.ok) throw new Error('corsproxy');
+      return await r.json();
+    }
   ];
 
-  for (const buildProxy of proxies) {
+  for (const proxyFn of proxies) {
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7000);
-      const res = await fetch(buildProxy(targetUrl), { signal: controller.signal });
-      clearTimeout(timer);
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch {
-      // Try next proxy
-    }
+      const data = await proxyFn(targetUrl);
+      if (data) return data;
+    } catch {}
   }
   return null;
 }
 
-async function fetchYahooQuoteSummary(apiSymbol) {
-  const modules = 'price,summaryDetail,defaultKeyStatistics,financialData,earningsTrend';
-  const url = `https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(apiSymbol)}?modules=${modules}`;
-  const data = await fetchWithCorsFallback(url);
-  const result = data?.quoteSummary?.result?.[0];
-  if (!result) return null;
-
-  const raw = (obj) => (obj && typeof obj === 'object' && 'raw' in obj ? Number(obj.raw) : (typeof obj === 'number' ? obj : 0));
-
-  const priceBlock = result.price || {};
-  const detailBlock = result.summaryDetail || {};
-  const statsBlock = result.defaultKeyStatistics || {};
-  const finBlock = result.financialData || {};
-  const trendBlock = result.earningsTrend?.trend || [];
-
-  const price = raw(priceBlock.regularMarketPrice) || raw(finBlock.currentPrice);
-  if (!price) return null;
-
-  const currency = priceBlock.currency || 'USD';
-  const eps = raw(statsBlock.trailingEps) || raw(priceBlock.epsTrailingTwelveMonths);
-  const forwardEps = raw(statsBlock.forwardEps);
-  const shares = raw(statsBlock.sharesOutstanding);
-  const bookPerShare = raw(statsBlock.bookValue);
-  const ebitda = raw(finBlock.ebitda);
-  const totalDebt = raw(finBlock.totalDebt);
-  const totalCash = raw(finBlock.totalCash);
-  const netDebt = totalDebt - totalCash;
-  const totalRev = raw(finBlock.totalRevenue);
-  const opCashFlow = raw(finBlock.operatingCashflow);
-  const fcf = raw(finBlock.freeCashflow);
-  const dividendPerShare = raw(detailBlock.dividendRate);
-
-  const revenuePerShare = shares > 0 && totalRev > 0 ? totalRev / shares : raw(finBlock.revenuePerShare);
-  const cashFlowPerShare = shares > 0 && opCashFlow > 0 ? opCashFlow / shares : 0;
-  const fcfPerShare = shares > 0 && fcf !== 0 ? fcf / shares : 0;
-
-  const pe = eps > 0 ? price / eps : raw(detailBlock.trailingPE);
-  const ps = revenuePerShare > 0 ? price / revenuePerShare : raw(detailBlock.priceToSalesTrailing12Months);
-  const pcf = cashFlowPerShare > 0 ? price / cashFlowPerShare : 0;
-  const ev = raw(statsBlock.enterpriseValue) || (price * shares + netDebt);
-  const evEbitda = ebitda > 0 ? ev / ebitda : raw(statsBlock.enterpriseToEbitda);
-  const evSales = totalRev > 0 ? ev / totalRev : raw(statsBlock.enterpriseToRevenue);
-
-  const targetMean = raw(finBlock.targetMeanPrice);
-
-  let estEps0 = eps || forwardEps;
-  let estEps1 = forwardEps || eps;
-  let estRev0 = revenuePerShare;
-  let estRev1 = revenuePerShare;
-
-  trendBlock.forEach((t) => {
-    if (t.period === '0y') {
-      if (raw(t.earningsEstimate?.avg)) estEps0 = raw(t.earningsEstimate.avg);
-      if (raw(t.revenueEstimate?.avg) && shares > 0) estRev0 = raw(t.revenueEstimate.avg) / shares;
-    } else if (t.period === '+1y') {
-      if (raw(t.earningsEstimate?.avg)) estEps1 = raw(t.earningsEstimate.avg);
-      if (raw(t.revenueEstimate?.avg) && shares > 0) estRev1 = raw(t.revenueEstimate.avg) / shares;
+async function fetchProxiedText(targetUrl) {
+  const proxies = [
+    async (u) => {
+      const r = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`, 7000);
+      if (!r.ok) throw new Error('allorigins');
+      const w = await r.json();
+      return w.contents;
+    },
+    async (u) => {
+      const r = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`, 7000);
+      if (!r.ok) throw new Error('codetabs');
+      return await r.text();
+    },
+    async (u) => {
+      const r = await fetchWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(u)}`, 7000);
+      if (!r.ok) throw new Error('corsproxy');
+      return await r.text();
     }
-  });
+  ];
 
-  return {
-    price,
-    currency,
-    eps,
-    revenuePerShare,
-    ebitda,
-    netDebt,
-    shares,
-    fcfPerShare,
-    cashFlowPerShare,
-    dividendPerShare,
-    bookPerShare,
-    targetMean,
-    pe,
-    ps,
-    pcf,
-    evEbitda,
-    evSales,
-    estEps0,
-    estEps1,
-    estRev0,
-    estRev1
-  };
+  for (const proxyFn of proxies) {
+    try {
+      const txt = await proxyFn(targetUrl);
+      if (txt && txt.trim().length > 0) return txt;
+    } catch {}
+  }
+  return null;
+}
+
+function populateCurrentYearRow(targetState) {
+  const p = targetState.price;
+  if (p <= 0) return;
+  const fx = targetState.currency === 'CAD' ? (targetState.fxRate || 1) : 1;
+  const mcap = p * targetState.shares;
+  const ev = mcap + targetState.netDebt;
+
+  if (targetState.eps > 0) {
+    targetState.multiples.pe[7] = Number((p / targetState.eps).toFixed(2));
+  }
+  if (targetState.revenuePerShare > 0) {
+    targetState.multiples.ps[7] = Number((p / targetState.revenuePerShare).toFixed(2));
+  }
+  if (targetState.cashFlowPerShare > 0) {
+    targetState.multiples.pcf[7] = Number((p / targetState.cashFlowPerShare).toFixed(2));
+  }
+  if (targetState.ebitda > 0 && ev > 0) {
+    targetState.multiples.evEbitda[7] = Number((ev / (targetState.ebitda * fx)).toFixed(2));
+  }
+  if (targetState.revenuePerShare > 0 && targetState.shares > 0 && ev > 0) {
+    targetState.multiples.evSales[7] = Number((ev / (targetState.revenuePerShare * targetState.shares * fx)).toFixed(2));
+  }
+  if (targetState.bookPerShare > 0) {
+    targetState.multiples.bookSh[7] = Number(targetState.bookPerShare.toFixed(2));
+  }
 }
 
 async function fetchStockFromWeb(rawTicker) {
-  const { displaySymbol, apiSymbol, isCanadian } = normalizeTicker(rawTicker);
+  const { displaySymbol, apiSymbol, stooqSymbol, isCanadian } = normalizeTicker(rawTicker);
   const fmpKey = (localStorage.getItem(STORAGE_API_KEY) || '').trim();
 
-  // Check if ticker already exists in Watchlist first
-  const existingWl = watchlist.find((w) => w.symbol.toUpperCase() === displaySymbol);
-  if (existingWl) {
-    state = clone(existingWl);
-    persistActive();
-    renderAll();
-  }
-
   showToast(`Fetching ${displaySymbol}...`);
-
   const fx = await fetchLiveFxRate();
+  const newState = createBlankTemplate(displaySymbol, isCanadian, fx);
 
-  // 1. Try FMP Stable & v3 endpoints if user configured an API key
+  // 1. Optional FMP API Key Path (direct HTTPS, no proxy required)
   if (fmpKey) {
     try {
-      const stableBase = 'https://financialmodelingprep.com/stable';
-      const v3Base = 'https://financialmodelingprep.com/api/v3';
-
-      let quoteRes = await fetch(`${stableBase}/quote?symbol=${encodeURIComponent(apiSymbol)}&apikey=${fmpKey}`).then((r) => r.json()).catch(() => null);
-      if (!Array.isArray(quoteRes) || !quoteRes[0]?.price) {
-        quoteRes = await fetch(`${v3Base}/quote/${encodeURIComponent(apiSymbol)}?apikey=${fmpKey}`).then((r) => r.json()).catch(() => null);
-      }
+      const base = 'https://financialmodelingprep.com/api/v3';
+      const [quoteRes, metricsRes, incomeRes, bsRes, estRes, ptRes] = await Promise.all([
+        fetchWithTimeout(`${base}/quote/${encodeURIComponent(apiSymbol)}?apikey=${fmpKey}`).then((r) => r.json()),
+        fetchWithTimeout(`${base}/key-metrics/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()).catch(() => []),
+        fetchWithTimeout(`${base}/income-statement/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()).catch(() => []),
+        fetchWithTimeout(`${base}/balance-sheet-statement/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()).catch(() => []),
+        fetchWithTimeout(`${base}/analyst-estimates/${encodeURIComponent(apiSymbol)}?limit=4&apikey=${fmpKey}`).then((r) => r.json()).catch(() => []),
+        fetchWithTimeout(`${base}/price-target-consensus/${encodeURIComponent(apiSymbol)}?apikey=${fmpKey}`).then((r) => r.json()).catch(() => [])
+      ]);
 
       if (Array.isArray(quoteRes) && quoteRes.length > 0 && quoteRes[0].price) {
         const q = quoteRes[0];
-        const newState = existingWl ? clone(existingWl) : createBlankTemplate(displaySymbol, isCanadian ? 'CAD' : 'USD', fx, Number(q.price));
-        newState.symbol = displaySymbol;
-        newState.currency = isCanadian ? 'CAD' : 'USD';
-        newState.fxRate = fx;
-        newState.price = Number(q.price);
-        if (q.eps) newState.eps = Number(q.eps);
-        if (q.sharesOutstanding) newState.shares = Number(q.sharesOutstanding);
-
-        const [metricsRes, incomeRes, bsRes, estRes, ptRes] = await Promise.all([
-          fetch(`${v3Base}/key-metrics/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()).catch(() => []),
-          fetch(`${v3Base}/income-statement/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()).catch(() => []),
-          fetch(`${v3Base}/balance-sheet-statement/${encodeURIComponent(apiSymbol)}?limit=6&apikey=${fmpKey}`).then((r) => r.json()).catch(() => []),
-          fetch(`${v3Base}/analyst-estimates/${encodeURIComponent(apiSymbol)}?limit=4&apikey=${fmpKey}`).then((r) => r.json()).catch(() => []),
-          fetch(`${v3Base}/price-target-consensus/${encodeURIComponent(apiSymbol)}?apikey=${fmpKey}`).then((r) => r.json()).catch(() => [])
-        ]);
+        newState.price = Number(q.price) || 0;
+        newState.eps = Number(q.eps) || 0;
+        newState.shares = Number(q.sharesOutstanding) || 0;
 
         if (Array.isArray(incomeRes) && incomeRes.length > 0) {
           const latestInc = incomeRes[0];
-          newState.ebitda = Number(latestInc.ebitda) || newState.ebitda;
+          newState.ebitda = Number(latestInc.ebitda) || 0;
           if (newState.shares > 0 && latestInc.revenue) {
-            newState.revenuePerShare = Number(latestInc.revenue) / newState.shares;
+            newState.revenuePerShare = Number((Number(latestInc.revenue) / newState.shares).toFixed(2));
           }
         }
 
@@ -865,7 +843,7 @@ async function fetchStockFromWeb(rawTicker) {
           newState.fcfPerShare = Number(m0.freeCashFlowPerShare) || 0;
           newState.cashFlowPerShare = Number(m0.operatingCashFlowPerShare) || 0;
           newState.bookPerShare = Number(m0.bookValuePerShare) || 0;
-          newState.dividendPerShare = (Number(m0.dividendYield) || 0) * newState.price;
+          newState.dividendPerShare = Number(((Number(m0.dividendYield) || 0) * newState.price).toFixed(3));
 
           const reversed = [...metricsRes].reverse();
           const startSlot = Math.max(0, 8 - reversed.length);
@@ -882,6 +860,9 @@ async function fetchStockFromWeb(rawTicker) {
           });
         }
 
+        newState.forecasts.eps[0] = newState.eps;
+        newState.forecasts.rev[0] = newState.revenuePerShare;
+
         if (Array.isArray(estRes) && estRes.length > 0) {
           estRes.slice(0, 4).forEach((est, idx) => {
             if (est.estimatedEpsAvg) newState.forecasts.eps[idx] = Number(Number(est.estimatedEpsAvg).toFixed(2));
@@ -896,6 +877,7 @@ async function fetchStockFromWeb(rawTicker) {
           newState.multiplesTarget = Number(ptRes[0].targetConsensus);
         }
 
+        populateCurrentYearRow(newState);
         state = newState;
         persistActive();
         renderAll();
@@ -903,96 +885,108 @@ async function fetchStockFromWeb(rawTicker) {
         return;
       }
     } catch (err) {
-      console.warn('FMP fetch failed, falling back to Yahoo:', err);
+      console.warn('FMP fetch failed:', err);
     }
   }
 
-  // 2. Fallback: Yahoo Finance QuoteSummary via multi-proxy fallback (no API key needed)
-  const yData = await fetchYahooQuoteSummary(apiSymbol);
-  if (yData && yData.price > 0) {
-    const curr = yData.currency || (isCanadian ? 'CAD' : 'USD');
-    const newState = existingWl ? clone(existingWl) : createBlankTemplate(displaySymbol, curr, fx, yData.price);
-
-    newState.symbol = displaySymbol;
-    newState.currency = curr;
-    newState.fxRate = fx;
-    newState.price = Number(yData.price.toFixed(2));
-    if (yData.eps) newState.eps = Number(yData.eps.toFixed(2));
-    if (yData.revenuePerShare) newState.revenuePerShare = Number(yData.revenuePerShare.toFixed(2));
-    if (yData.ebitda) newState.ebitda = Math.round(yData.ebitda);
-    if (yData.netDebt) newState.netDebt = Math.round(yData.netDebt);
-    if (yData.shares) newState.shares = Math.round(yData.shares);
-    if (yData.fcfPerShare) newState.fcfPerShare = Number(yData.fcfPerShare.toFixed(2));
-    if (yData.cashFlowPerShare) newState.cashFlowPerShare = Number(yData.cashFlowPerShare.toFixed(2));
-    if (yData.dividendPerShare) newState.dividendPerShare = Number(yData.dividendPerShare.toFixed(3));
-    if (yData.bookPerShare) newState.bookPerShare = Number(yData.bookPerShare.toFixed(2));
-    if (yData.targetMean) {
-      newState.wallStTarget = Number(yData.targetMean.toFixed(2));
-      newState.multiplesTarget = Number(yData.targetMean.toFixed(2));
+  // 2. Keyless Yahoo Finance Chart v8 (rarely rate-limited compared to quoteSummary)
+  try {
+    const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(apiSymbol)}?interval=1d&range=5d`;
+    const chartData = await fetchProxiedJson(chartUrl);
+    const meta = chartData?.chart?.result?.[0]?.meta;
+    if (meta && meta.regularMarketPrice) {
+      newState.price = Number(meta.regularMarketPrice);
+      if (meta.currency) newState.currency = meta.currency;
     }
+  } catch {}
 
-    // Seed 2025/2026 multiples with live current multiples if empty
-    const seedSlots = existingWl ? [7] : [5, 6, 7];
-    seedSlots.forEach((slot) => {
-      if (yData.evEbitda > 0) newState.multiples.evEbitda[slot] = Number(yData.evEbitda.toFixed(2));
-      if (yData.pe > 0) newState.multiples.pe[slot] = Number(yData.pe.toFixed(2));
-      if (yData.ps > 0) newState.multiples.ps[slot] = Number(yData.ps.toFixed(2));
-      if (yData.pcf > 0) newState.multiples.pcf[slot] = Number(yData.pcf.toFixed(2));
-      if (yData.evSales > 0) newState.multiples.evSales[slot] = Number(yData.evSales.toFixed(2));
-      if (yData.bookPerShare > 0) newState.multiples.bookSh[slot] = Number(yData.bookPerShare.toFixed(2));
-    });
+  // 3. Keyless Yahoo Finance quoteSummary v10 for fundamentals & analyst estimates
+  try {
+    const modules = 'price,summaryDetail,defaultKeyStatistics,financialData,earningsTrend';
+    const qsUrl = `https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(apiSymbol)}?modules=${modules}`;
+    const qsData = await fetchProxiedJson(qsUrl);
+    const res = qsData?.quoteSummary?.result?.[0];
 
-    if (yData.evEbitda > 0) newState.floorMultiples.evEbitda = Number((yData.evEbitda * 0.85).toFixed(2));
-    if (yData.pe > 0) newState.floorMultiples.pe = Number((yData.pe * 0.85).toFixed(2));
-    if (yData.ps > 0) newState.floorMultiples.ps = Number((yData.ps * 0.85).toFixed(2));
-    if (yData.pcf > 0) newState.floorMultiples.pcf = Number((yData.pcf * 0.85).toFixed(2));
-    if (yData.evSales > 0) newState.floorMultiples.evSales = Number((yData.evSales * 0.85).toFixed(2));
+    if (res) {
+      const pObj = res.price || {};
+      const sd = res.summaryDetail || {};
+      const ks = res.defaultKeyStatistics || {};
+      const fd = res.financialData || {};
+      const raw = (obj) => (obj && typeof obj === 'object' && 'raw' in obj ? Number(obj.raw) : Number(obj) || 0);
 
-    newState.forecasts.eps[0] = Number((yData.estEps0 || yData.eps || 0).toFixed(2));
-    newState.forecasts.eps[1] = Number((yData.estEps1 || yData.estEps0 || yData.eps || 0).toFixed(2));
-    newState.forecasts.eps[2] = Number((newState.forecasts.eps[1] * 1.06).toFixed(2));
-    newState.forecasts.eps[3] = Number((newState.forecasts.eps[2] * 1.05).toFixed(2));
+      const livePrice = raw(fd.currentPrice) || raw(pObj.regularMarketPrice) || newState.price;
+      if (livePrice > 0) newState.price = livePrice;
+      if (pObj.currency) newState.currency = pObj.currency;
 
-    newState.forecasts.rev[0] = Number((yData.estRev0 || yData.revenuePerShare || 0).toFixed(2));
-    newState.forecasts.rev[1] = Number((yData.estRev1 || yData.estRev0 || yData.revenuePerShare || 0).toFixed(2));
-    newState.forecasts.rev[2] = Number((newState.forecasts.rev[1] * 1.04).toFixed(2));
-    newState.forecasts.rev[3] = Number((newState.forecasts.rev[2] * 1.04).toFixed(2));
+      newState.eps = raw(ks.trailingEps) || raw(fd.earningsPerShare) || 0;
+      newState.revenuePerShare = raw(fd.revenuePerShare) || 0;
+      newState.ebitda = raw(fd.ebitda) || 0;
+      newState.shares = raw(ks.sharesOutstanding) || (newState.price > 0 ? Math.round(raw(pObj.marketCap) / newState.price) : 0);
 
-    if (yData.pe > 0) newState.forecasts.forwardPeBase = Number(yData.pe.toFixed(2));
+      const totalDebt = raw(fd.totalDebt);
+      const totalCash = raw(fd.totalCash);
+      newState.netDebt = totalDebt - totalCash;
 
-    state = newState;
-    persistActive();
-    renderAll();
-    showToast(`Loaded ${displaySymbol} live data ($${state.price.toFixed(2)} ${state.currency})`);
-    return;
+      const ocf = raw(fd.operatingCashflow);
+      const fcf = raw(fd.freeCashflow);
+      if (newState.shares > 0) {
+        newState.cashFlowPerShare = Number((ocf / newState.shares).toFixed(2));
+        newState.fcfPerShare = Number((fcf / newState.shares).toFixed(2));
+      }
+
+      newState.dividendPerShare = raw(sd.dividendRate) || 0;
+      newState.bookPerShare = raw(ks.bookValue) || 0;
+      newState.wallStTarget = raw(fd.targetMeanPrice) || 0;
+      newState.multiplesTarget = raw(fd.targetMedianPrice) || newState.wallStTarget;
+
+      const fwdEps = raw(ks.forwardEps);
+      newState.forecasts.eps = [
+        newState.eps,
+        fwdEps || newState.eps,
+        fwdEps ? Number((fwdEps * 1.06).toFixed(2)) : newState.eps,
+        fwdEps ? Number((fwdEps * 1.12).toFixed(2)) : newState.eps
+      ];
+      newState.forecasts.rev = [
+        newState.revenuePerShare,
+        newState.revenuePerShare ? Number((newState.revenuePerShare * 1.04).toFixed(2)) : 0,
+        newState.revenuePerShare ? Number((newState.revenuePerShare * 1.08).toFixed(2)) : 0,
+        newState.revenuePerShare ? Number((newState.revenuePerShare * 1.12).toFixed(2)) : 0
+      ];
+      const fwdPe = raw(ks.forwardPE) || raw(sd.forwardPE);
+      if (fwdPe > 0) newState.forecasts.forwardPeBase = Number(fwdPe.toFixed(2));
+    }
+  } catch {}
+
+  // 4. Secondary Backup: Stooq CSV endpoint if price is still 0
+  if (newState.price <= 0) {
+    try {
+      const stooqUrl = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSymbol)}&f=sd2t2ohlcv&h&e=csv`;
+      const csv = await fetchProxiedText(stooqUrl);
+      if (csv) {
+        const lines = csv.trim().split('\n');
+        if (lines.length >= 2) {
+          const cols = lines[1].split(',');
+          const closeVal = parseFloat(cols[6]);
+          if (!isNaN(closeVal) && closeVal > 0) {
+            newState.price = closeVal;
+          }
+        }
+      }
+    } catch {}
   }
 
-  // 3. Final fallback: Yahoo v8 Chart endpoint (price only) + reset old AQN values
-  const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(apiSymbol)}?interval=1d&range=5d`;
-  const chartData = await fetchWithCorsFallback(chartUrl);
-  const meta = chartData?.chart?.result?.[0]?.meta;
-
-  if (meta && meta.regularMarketPrice) {
-    const curr = meta.currency || (isCanadian ? 'CAD' : 'USD');
-    const newState = existingWl ? clone(existingWl) : createBlankTemplate(displaySymbol, curr, fx, Number(meta.regularMarketPrice));
-    newState.symbol = displaySymbol;
-    newState.currency = curr;
-    newState.fxRate = fx;
-    newState.price = Number(Number(meta.regularMarketPrice).toFixed(2));
-
-    state = newState;
-    persistActive();
-    renderAll();
-    showToast(`Updated ${displaySymbol} price ($${state.price.toFixed(2)}). Enter fundamentals or add FMP key.`);
-    return;
-  }
-
-  // Offline / blocked fallback: still switch symbol and clear stale AQN metrics so user isn't misled
-  const blank = existingWl ? clone(existingWl) : createBlankTemplate(displaySymbol, isCanadian ? 'CAD' : 'USD', fx, 0);
-  state = blank;
+  populateCurrentYearRow(newState);
+  state = newState;
   persistActive();
   renderAll();
-  showToast(`Switched to ${displaySymbol}. Could not reach live feed — enter price & multiples manually.`);
+
+  if (state.price > 0 && state.eps > 0) {
+    showToast(`Loaded ${displaySymbol} ($${state.price.toFixed(2)} ${state.currency})`);
+  } else if (state.price > 0) {
+    showToast(`Loaded ${displaySymbol} price ($${state.price.toFixed(2)}). Add FMP API key in Settings for full history.`);
+  } else {
+    showToast(`Switched to ${displaySymbol}. Browser proxy blocked—add a free FMP key in Settings for 1-click data.`);
+  }
 }
 
 // --- Event Wiring ---
@@ -1122,7 +1116,7 @@ function setupListeners() {
   });
 
   document.getElementById('export-json-btn')?.addEventListener('click', () => {
-    const payload = { app: 'BlueWaveValuation', version: 5, exportedAt: new Date().toISOString(), watchlist };
+    const payload = { app: 'BlueWaveValuation', version: 7, exportedAt: new Date().toISOString(), watchlist };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

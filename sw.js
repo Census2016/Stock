@@ -1,9 +1,9 @@
-const CACHE_NAME = 'bluewave-valuation-v6';
+const CACHE_NAME = 'bluewave-valuation-v7';
 const ASSETS = [
   './',
   './index.html',
   './style.css?v=5',
-  './app.js?v=6',
+  './app.js?v=7',
   './manifest.json'
 ];
 
@@ -17,8 +17,7 @@ self.addEventListener('install', (event) => {
           if (res && res.ok) {
             await cache.put(url, res);
           }
-        } catch (err) {
-        }
+        } catch (err) {}
       }
     })
   );
@@ -40,13 +39,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-
   const url = new URL(event.request.url);
-
   if (url.origin !== self.location.origin) {
     return;
   }
-
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
@@ -70,11 +66,9 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-
   event.respondWith(
     caches.match(event.request, { ignoreSearch: false }).then((cached) => {
       if (cached) return cached;
-
       return fetch(event.request).then((networkRes) => {
         if (networkRes && networkRes.ok) {
           const copy = networkRes.clone();
