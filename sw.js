@@ -1,9 +1,9 @@
-const CACHE_NAME = 'bluewave-valuation-v5';
+const CACHE_NAME = 'bluewave-valuation-v6';
 const ASSETS = [
   './',
   './index.html',
   './style.css?v=5',
-  './app.js?v=5',
+  './app.js?v=6',
   './manifest.json'
 ];
 
@@ -18,7 +18,6 @@ self.addEventListener('install', (event) => {
             await cache.put(url, res);
           }
         } catch (err) {
-          // Ignore individual fetch errors during install
         }
       }
     })
@@ -44,7 +43,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Allow external stock quote & FX API calls to hit the network directly
   if (url.origin !== self.location.origin) {
     return;
   }
