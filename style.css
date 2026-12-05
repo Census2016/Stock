@@ -388,11 +388,11 @@ button {
 }
 
 .tab-panel {
-  display: none;
+  display: block;
 }
 
-.tab-panel.active {
-  display: block;
+.tab-panel.hidden {
+  display: none !important;
 }
 
 /* 2x2 Weight Slider Grid */
@@ -468,6 +468,7 @@ button {
   margin-bottom: 14px;
 }
 
+.total-weight-box.invalid,
 .total-weight-box.warn {
   border-color: rgba(245, 158, 11, 0.55);
   color: #fcd34d;
@@ -537,7 +538,8 @@ button {
   font-weight: 600;
 }
 
-.cell-input {
+.cell-input,
+.matrix-input {
   width: 54px;
   background: #090e1a;
   border: 1px solid rgba(59, 130, 246, 0.25);
@@ -549,8 +551,22 @@ button {
   outline: none;
 }
 
-.cell-input:focus {
+.cell-input:focus,
+.matrix-input:focus {
   border-color: var(--blue-bright);
+}
+
+.row-summary td {
+  background: rgba(30, 41, 59, 0.45);
+  font-weight: 700;
+}
+
+.pos-text {
+  color: #34d399;
+}
+
+.neg-text {
+  color: #f87171;
 }
 
 /* Summary Key-Value Rows */
@@ -659,7 +675,8 @@ button {
   font-weight: 600;
 }
 
-.watchlist-item {
+.watchlist-item,
+.wl-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -668,6 +685,27 @@ button {
   border: 1px solid rgba(59, 130, 246, 0.18);
   border-radius: 11px;
   margin-bottom: 8px;
+}
+
+.wl-item-main {
+  cursor: pointer;
+  flex: 1;
+}
+
+.wl-sym {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #f8fafc;
+}
+
+.wl-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.danger-btn {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
 }
 
 /* Toast */
