@@ -1,5 +1,5 @@
-const CACHE_NAME = 'bluewave-valuation-v1';
-const ASSETS = [
+const CACHE_NAME = 'bluewave-valuation-v2';
+const RELATIVE_ASSETS = [
   './',
   './index.html',
   './style.css',
@@ -10,15 +10,12 @@ const ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      for (const path of ASSETS) {
-        const url = new URL(path, self.location).href;
-        try {
-          const res = await fetch(new Request(url, { cache: 'reload' }));
-          if (res && res.ok) {
-            await cache.put(url, res);
-          }
-        } catch (err) {
-          // Ignore individual fetch errors during install
+      const urls = RELATIVE_ASSETS.map((path) => new URL(path, self.location).href);
+      for (const url of urls) {
+        const req = new Request(url, { cache: 'reload' });
+        const res = await fetch(req);
+        if (res.ok) {
+          await cache.put(url, res);
         }
       }
     })
@@ -44,12 +41,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Let external financial & FX APIs bypass cache
+  // Allow external financial APIs (FMP, Yahoo Finance, Frankfurter FX) to go directly to the network
   if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Network-first for navigation requests so updates load immediately when online
+  // Always serve cached index.html for offline navigation requests
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
@@ -74,7 +71,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first with network fallback for local app shell assets
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
